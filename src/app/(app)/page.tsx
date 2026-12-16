@@ -1,7 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
-import { Copiar } from "@/componentes/interativos";
+import { Copiar, LinkBotao } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import {
   NOME_ETAPA, celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, nomeDoVeiculo, numeroCotacao,
@@ -61,7 +61,7 @@ export default async function Inicio() {
         sub={pessoa.papel === "admin" ? "O dia de toda a equipe." : "O seu dia de vendas."}
       >
         <Copiar texto={linkParaCotar(pessoa.codigo_do_link)}>Copiar meu link</Copiar>
-        <Link href="/negociacoes/nova" className="botao">Nova negociação</Link>
+        <LinkBotao href="/negociacoes/nova">Nova negociação</LinkBotao>
       </Cabecalho>
 
       {!!doSite.data?.length && (

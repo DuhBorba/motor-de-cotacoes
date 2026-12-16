@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_DA_SESSAO } from "@/lib/cookie-da-sessao";
+import { rumoDoVisitante } from "@/lib/enderecos";
 
 /**
  * Renova a sessão, manda para o login quem não entrou e define a CSP.
@@ -8,9 +9,6 @@ import { COOKIE_DA_SESSAO } from "@/lib/cookie-da-sessao";
  * O redirecionamento é conforto: cada página e cada action conferem de novo quem é a
  * pessoa, e o banco confere mais uma vez pela RLS.
  */
-const PUBLICAS = [
-  /^\/entrar$/, /^\/p\/[^/]+$/, /^\/cote(\/[^/]+)?$/, /^\/api\/site\/fipe$/,
-];
 
 function politica(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
@@ -55,19 +53,20 @@ export async function proxy(pedido: NextRequest) {
   });
   const { data } = await banco.auth.getClaims();
 
-  const caminho = pedido.nextUrl.pathname;
-  if (!data?.claims && !PUBLICAS.some((p) => p.test(caminho))) {
-    if (caminho.startsWith("/api/")) {
-      return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
-    }
+  const rumo = data?.claims ? "seguir" : rumoDoVisitante(pedido.nextUrl.pathname);
+  if (rumo === "recusar") {
+    return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
+  }
+  if (rumo !== "seguir") {
     const destino = pedido.nextUrl.clone();
     destino.search = "";
-    if (caminho !== "/") {
+    if (rumo === "entrar") {
       destino.pathname = "/entrar";
       return NextResponse.redirect(destino);
     }
-    // A página principal é a do cliente. Para quem já entrou, a raiz é o Início.
-    destino.pathname = "/cote";
+    // A página principal é a do cliente; para quem já entrou, a raiz é o Início. Endereço que
+    // não é de ninguém vai para um que não existe, e o Next responde 404.
+    destino.pathname = rumo === "site" ? "/cote" : "/endereco-que-nao-existe";
     resposta = NextResponse.rewrite(destino, comPolitica());
   }
 

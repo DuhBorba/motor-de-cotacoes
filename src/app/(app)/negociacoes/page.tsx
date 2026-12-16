@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LinkBotao } from "@/componentes/interativos";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { ETAPAS, hojeEmBrasilia, type Etapa } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -48,13 +48,13 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
     <>
       <Cabecalho titulo="Funil" sub="Mude a etapa pelo botão Mover. No computador, também dá para arrastar a ficha.">
         {pessoa.papel === "admin" && <FiltroDeVendas equipe={equipe} atual={filtro ?? ""} />}
-        <Link href="/negociacoes/nova" className="botao">Nova negociação</Link>
+        <LinkBotao href="/negociacoes/nova">Nova negociação</LinkBotao>
       </Cabecalho>
       {total === 0 ? (
         <div className="cartao">
           <Vazio titulo="Nenhuma negociação ainda">
             <p className="mb-4">Cadastre o cliente e o veículo para ver os planos e mandar a primeira proposta.</p>
-            <Link href="/negociacoes/nova" className="botao">Começar agora</Link>
+            <LinkBotao href="/negociacoes/nova">Começar agora</LinkBotao>
           </Vazio>
         </div>
       ) : (

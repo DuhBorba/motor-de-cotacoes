@@ -87,6 +87,10 @@ ocupava a placa de vídeo, e a nota de velocidade no celular (Lighthouse) caía 
 atual, medida no computador de desenvolvimento, ela fica entre 92 e 100 no celular, conforme a carga da
 máquina, e em 100 no computador.
 
+**Endereço errado responde 404, e tela do sistema pede login.** Quem não entrou só abre a lista de
+páginas públicas. As telas do sistema levam ao login, e qualquer outro endereço cai na página de erro.
+Registro de outro vendedor e registro que não existe dão a mesma resposta, sem dizer qual dos dois é.
+
 ## O que ficou de fora
 
 - **Confirmar o WhatsApp do cliente por código.** Exigiria um serviço pago de mensagens. Um número

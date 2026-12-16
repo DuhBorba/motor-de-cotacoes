@@ -7,7 +7,7 @@ import {
 import { numeroCotacao, type Etapa } from "@/lib/formatos";
 import { MOTIVOS_DE_PERDA } from "@/lib/negociacao";
 import { Aviso } from "./basicos";
-import { BotaoEnviar, Janela } from "./interativos";
+import { BotaoEnviar, Janela, LinkBotao } from "./interativos";
 import { Dinheiro } from "./papel";
 
 export type Pedido = { id: string; cliente: string; para: Etapa };
@@ -111,7 +111,7 @@ function Venda({ pedido, aoFechar }: { pedido: Pedido; aoFechar: () => void }) {
             ? "Essa negociação ainda não tem cotação com plano. Gere uma para fechar a venda."
             : "As propostas dessa negociação venceram. Gere uma nova cotação para fechar a venda."}
         </Aviso>
-        <a href={`/negociacoes/${pedido.id}/cotar`} className="botao justify-self-end">Cotar agora</a>
+        <LinkBotao href={`/negociacoes/${pedido.id}/cotar`} className="justify-self-end">Cotar agora</LinkBotao>
       </div>
     );
   }

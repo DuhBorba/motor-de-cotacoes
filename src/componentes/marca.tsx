@@ -1,3 +1,6 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
 /** Via: a rua e também a via do documento. O "i" do logo é a linha do meio da pista. */
 export const NOME_DA_MARCA = "Via";
 
@@ -36,11 +39,18 @@ export function MarcaGrande() {
   );
 }
 
-/** Topo escuro das páginas fora do sistema: a entrada, a proposta e os erros. */
-export function Topo() {
+/**
+ * Topo escuro das páginas fora do sistema: a entrada, a proposta e os erros.
+ * Com `volta`, o logo leva à página principal. Na proposta ele é só o logo.
+ */
+export function Topo({ volta = false, children }: { volta?: boolean; children?: ReactNode }) {
   return (
-    <div className="nao-imprime flex justify-center bg-tinta px-4 pb-14 pt-8">
-      <Marca altura={58} clara />
+    <div className="nao-imprime flex flex-col items-center bg-tinta px-4 pb-14 pt-8">
+      {volta
+        // Sem prefetch: "/" muda depois do login, e a cópia guardada seria a do visitante.
+        ? <Link href="/" prefetch={false} aria-label={`${NOME_DA_MARCA}: página principal`}><Marca altura={58} clara /></Link>
+        : <Marca altura={58} clara />}
+      {children}
     </div>
   );
 }

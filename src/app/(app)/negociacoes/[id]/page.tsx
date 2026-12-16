@@ -1,6 +1,7 @@
 import { FileText, Flag, MessageCircle, Pencil, StickyNote, UserPlus, Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkBotao } from "@/componentes/interativos";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
@@ -56,9 +57,9 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
           <MessageCircle size={17} aria-hidden /> Conversar
         </a>
         {etapa !== "venda" && (
-          <Link href={`/negociacoes/${n.id}/cotar`} className="botao">
+          <LinkBotao href={`/negociacoes/${n.id}/cotar`}>
             {cotacoes?.length ? "Nova cotação" : n.marca ? "Cotar" : "Completar o veículo"}
-          </Link>
+          </LinkBotao>
         )}
       </Cabecalho>
 
@@ -118,7 +119,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
                     ? "Veja os planos que servem para esse veículo."
                     : "O cliente deixou o contato no site e parou antes de escolher o veículo."}
                 </p>
-                <Link href={`/negociacoes/${n.id}/cotar`} className="botao">{n.marca ? "Cotar" : "Completar o veículo"}</Link>
+                <LinkBotao href={`/negociacoes/${n.id}/cotar`}>{n.marca ? "Cotar" : "Completar o veículo"}</LinkBotao>
               </Vazio>
             )}
           </section>
@@ -126,9 +127,9 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
           <section className="cartao">
             <div className="mb-1 flex items-center justify-between gap-3">
               <h2>Cliente e veículo</h2>
-              <Link href={`/negociacoes/${n.id}/editar`} className="botao botao--claro botao--baixo">
+              <LinkBotao href={`/negociacoes/${n.id}/editar`} className="botao--claro botao--baixo">
                 <Pencil size={14} aria-hidden /> Editar
-              </Link>
+              </LinkBotao>
             </div>
             <dl className="conta">
               {[

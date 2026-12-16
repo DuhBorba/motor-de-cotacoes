@@ -120,6 +120,9 @@ test("a raiz troca de página quando a pessoa entra e quando sai", async ({ page
   const doCliente = page.getByRole("heading", { name: "Quanto custa proteger o seu veículo?" });
   await page.goto("/");
   await page.getByRole("link", { name: "Área da equipe" }).click();
+  await page.getByRole("link", { name: "Voltar para a página principal" }).click();
+  await expect(doCliente).toBeVisible();
+  await page.getByRole("link", { name: "Área da equipe" }).click();
   await page.getByLabel("E-mail").fill(process.env.VENDEDOR_EMAIL ?? "");
   await page.getByLabel("Senha", { exact: true }).fill(process.env.VENDEDOR_SENHA ?? "");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -129,7 +132,7 @@ test("a raiz troca de página quando a pessoa entra e quando sai", async ({ page
   await expect(page.getByRole("heading", { name: /^Olá/ })).toBeVisible();
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
-  await page.goto("/");
+  await page.getByRole("link", { name: "Voltar para a página principal" }).click();
   await expect(doCliente).toBeVisible();
 });
 

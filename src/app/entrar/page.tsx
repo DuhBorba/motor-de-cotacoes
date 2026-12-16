@@ -1,4 +1,6 @@
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topo } from "@/componentes/marca";
 import { pessoaLogada } from "@/servidor/sessao";
@@ -10,7 +12,7 @@ export default async function Entrar() {
   if (await pessoaLogada()) redirect("/");
   return (
     <main className="min-h-dvh pb-16">
-      <Topo />
+      <Topo volta />
       <section className="recibo mx-auto -mt-6 w-[min(420px,calc(100vw-28px))] before:hidden">
         <div>
           <div className="pista" />
@@ -23,6 +25,12 @@ export default async function Entrar() {
           </div>
         </div>
       </section>
+      {/* Sem prefetch: "/" é outra página depois do login, e a cópia guardada seria a do visitante. */}
+      <p className="mt-6 text-center">
+        <Link href="/" prefetch={false} className="elo inline-flex items-center gap-1.5">
+          <ArrowLeft size={16} aria-hidden /> Voltar para a página principal
+        </Link>
+      </p>
     </main>
   );
 }

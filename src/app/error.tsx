@@ -6,7 +6,7 @@ import { Topo } from "@/componentes/marca";
 export default function Erro({ reset }: { error: Error; reset: () => void }) {
   return (
     <main className="min-h-dvh pb-16">
-      <Topo />
+      <Topo volta />
       <div className="grid justify-items-center gap-3 px-5 pt-12 text-center">
         <h1>Essa página não abriu</h1>
         <p className="text-texto">A falha é nossa e costuma passar em instantes.</p>

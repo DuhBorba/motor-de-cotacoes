@@ -99,6 +99,9 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 - **Na página do cliente nada se move na abertura.** GSAP, Lenis e `will-change` entram só com
   `data-viva`, depois do primeiro movimento da pessoa. A pista passa pelas marcas `data-ponto`, que
   o CSS posiciona. Mexeu ali, meça a velocidade de novo. O `e2e/pista.spec.ts` vigia.
+- **Todo botão que espera o servidor mostra a faixa correndo.** Envio usa `BotaoEnviar`, link com cara
+  de botão usa `LinkBotao`, e o resto leva `<Correndo ativa />` (`interativos.tsx`). Tela nova em
+  `app/(app)` entra em `src/lib/enderecos.ts`, senão o visitante vê 404 em vez do login.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
   banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 
