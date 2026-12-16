@@ -4,6 +4,8 @@ import { CircleUser, LogOut, Menu as Barras, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
+import { Abrindo, Correndo } from "./interativos";
 import { Marca } from "./marca";
 
 const GRUPOS = [
@@ -89,6 +91,7 @@ export function Menu({
                   }`}
                 >
                   {nome}
+                  <Abrindo />
                 </Link>
               ))}
             </div>
@@ -108,15 +111,23 @@ export function Menu({
             </span>
           </Link>
           <form action={sair}>
-            <button
-              type="submit"
-              className="flex min-h-[38px] w-full items-center gap-2.5 rounded-campo px-3 py-1.5 font-medium hover:bg-chao"
-            >
-              <LogOut size={18} aria-hidden className="ml-0.5 mr-0.5 text-texto" /> Sair
-            </button>
+            <Sair />
           </form>
         </div>
       </nav>
     </>
+  );
+}
+
+function Sair() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit" disabled={pending} aria-busy={pending}
+      className="relative flex min-h-[38px] w-full items-center gap-2.5 rounded-campo px-3 py-1.5 font-medium hover:bg-chao"
+    >
+      <LogOut size={18} aria-hidden className="ml-0.5 mr-0.5 text-texto" /> {pending ? "Saindo..." : "Sair"}
+      <Correndo ativa={pending} />
+    </button>
   );
 }

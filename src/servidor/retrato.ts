@@ -9,7 +9,8 @@ import type { Json } from "./banco.types";
  */
 export type Retrato = {
   versao: 1;
-  cotado_por: { id: string; nome: string };
+  /** Sem id quando quem cotou foi o próprio cliente, no site. */
+  cotado_por: { id: string | null; nome: string };
   vendedor: { nome: string; whatsapp: string | null };
   base: { id: string; nome: string };
   regional: { id: string; nome: string };

@@ -96,14 +96,44 @@ test("data antiga usa a tabela daquele dia (P08)", async ({ page }) => {
 });
 
 test("sem login, nada do sistema abre", async ({ page, request }) => {
-  for (const rota of ["/", "/negociacoes", "/cotacoes", "/configuracao/planos", "/perfil"]) {
+  // A raiz é a página do cliente, com a mesma política de segurança das outras.
+  const raiz = await page.goto("/");
+  expect(new URL(page.url()).pathname).toBe("/");
+  expect(raiz?.headers()["content-security-policy"]).toContain("'strict-dynamic'");
+  await expect(page.getByRole("heading", { name: "Quanto custa proteger o seu veículo?" })).toBeVisible();
+  for (const rota of ["/negociacoes", "/cotacoes", "/configuracao/planos", "/perfil"]) {
     await page.goto(rota);
     await expect(page, rota).toHaveURL(/\/entrar$/);
   }
   expect((await request.get("/api/fipe?tipo=carro")).status()).toBe(401);
   expect((await request.get("/api/veiculos?tipo=carro")).status()).toBe(401);
+  // A consulta pública da FIPE só aceita carro e moto, e só código numérico.
+  for (const busca of ["tipo=caminhao", "tipo=carro&marca=../../x", "tipo=carro&marca=26&modelo=1%2F2"]) {
+    expect((await request.get(`/api/site/fipe?${busca}`)).status(), busca).toBe(400);
+  }
+  expect((await request.get("/cote/nao-existe")).status()).toBe(200); // link quebrado ainda atende
   const inexistente = await request.get("/p/00000000-0000-4000-8000-000000000000");
   expect(inexistente.status()).toBe(404);
+});
+
+test("a raiz troca de página quando a pessoa entra e quando sai", async ({ page }) => {
+  const doCliente = page.getByRole("heading", { name: "Quanto custa proteger o seu veículo?" });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Área da equipe" }).click();
+  await page.getByRole("link", { name: "Voltar para a página principal" }).click();
+  await expect(doCliente).toBeVisible();
+  await page.getByRole("link", { name: "Área da equipe" }).click();
+  await page.getByLabel("E-mail").fill(process.env.VENDEDOR_EMAIL ?? "");
+  await page.getByLabel("Senha", { exact: true }).fill(process.env.VENDEDOR_SENHA ?? "");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: /^Olá/ })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Olá/ })).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+  await page.getByRole("link", { name: "Voltar para a página principal" }).click();
+  await expect(doCliente).toBeVisible();
 });
 
 test("dez senhas erradas travam aquele e-mail, e só ele", async ({ page }) => {

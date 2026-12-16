@@ -19,3 +19,6 @@ node_modules
 /supabase/.temp
 /supabase/.branches
 *.tsbuildinfo
+# Documento não faz parte do site, e aqui pode haver anotação que só existe nesta máquina.
+*.local.md
+/docs/*.md

@@ -82,12 +82,12 @@ export function Apagar({ tabela, id, aviso, aoApagar }: {
       <p>{erro ?? aviso}</p>
       <div className="flex gap-2">
         <button type="button" className="botao botao--claro botao--baixo" onClick={() => setPergunta(false)}>Não</button>
-        <button
-          type="button" className="botao botao--perigo botao--baixo" disabled={salvando}
+        <BotaoEnviar
+          type="button" className="botao--perigo botao--baixo" enviando={salvando}
           onClick={() => enviar(() => apagar({ tabela, id }))}
         >
-          {salvando ? "Apagando..." : "Sim, apagar"}
-        </button>
+          Sim, apagar
+        </BotaoEnviar>
       </div>
     </div>
   );

@@ -36,8 +36,9 @@ export async function bancoDaSessao(): Promise<Banco> {
 }
 
 /**
- * Banco com a chave secreta: IGNORA a RLS. Só em quatro lugares, sempre depois de
- * conferir quem pede: gravar cotação, proposta pública por token, usuários e limites.
+ * Banco com a chave secreta: IGNORA a RLS. Só em cinco lugares, sempre depois de
+ * conferir quem pede: gravar cotação, proposta pública por token, cotação pelo site,
+ * usuários e limites.
  */
 export function bancoDoServico(): Banco {
   return createClient<Database>(variavel("SUPABASE_URL"), variavel("SUPABASE_SECRET_KEY"), {

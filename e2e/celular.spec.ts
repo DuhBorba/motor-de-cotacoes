@@ -4,8 +4,8 @@ import { CRETA, entrar, novaNegociacao } from "./apoio";
 /** Nenhuma tela rola para o lado. Tabela larga rola só dentro da moldura dela. */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-test("nenhuma tela rola para o lado no celular nem no notebook pequeno", async ({ page }) => {
-  test.setTimeout(120_000);
+test("nenhuma tela rola para o lado no celular, no tablet nem no notebook pequeno", async ({ page }) => {
+  test.setTimeout(180_000);
   await entrar(page, "ADMIN");
   await novaNegociacao(page, "Cliente do Celular", CRETA);
   const cotar = new URL(page.url()).pathname;
@@ -13,13 +13,13 @@ test("nenhuma tela rola para o lado no celular nem no notebook pequeno", async (
   await expect(page.getByText("Cotação gerada.")).toBeVisible();
   const cotacao = new URL(page.url()).pathname;
   const telas = [
-    "/", "/negociacoes", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
+    "/cote", "/", "/negociacoes", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
     cotar.replace(/\/cotar$/, "/editar"), cotacao, "/cotacoes", "/perfil",
     ...["regionais", "bases", "servicos", "adicionais", "planos", "planos/principal", "tabelas",
       "tabelas/sudeste-2026-09-30", "usuarios", "conferencia"].map((t) => `/configuracao/${t}`),
   ];
   const largas: string[] = [];
-  for (const largura of [1024, 390]) {
+  for (const largura of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width: largura, height: 844 });
     for (const tela of telas) {
       await page.goto(tela);

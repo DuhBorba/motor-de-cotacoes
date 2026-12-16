@@ -37,21 +37,46 @@ test("imagens do manual", async ({ page, browser }) => {
   await cliente("Joana Prado", { uf: "Paraná", marca: "GM - Chevrolet", modelo: "Onix Hatch 1.0 12V Flex 5p Mec.", ano: 2020, fipe: "64.120,00" }, "em_negociacao");
   await cliente("Carlos Menezes", { tipo: "Moto", uf: "São Paulo", marca: "Honda", modelo: "Biz 125/125i Flex", ano: 2022, fipe: "16.890,00" }, "venda");
 
-  // Esta usa a FIPE de verdade.
+  // Daqui em diante, a FIPE de verdade. Primeiro o cliente que cota sozinho, pelo link do vendedor.
   await page.unroute(ROTA_DA_FIPE);
+  const escolherEm = async (p: Page, campo: string, busca: string, opcao: string | RegExp) => {
+    const caixa = p.getByRole("combobox", { name: campo, exact: true });
+    await caixa.click();
+    await caixa.fill(busca);
+    await p.getByRole("option", { name: opcao }).first().click();
+  };
+  await page.goto("/perfil");
+  const linkDeCotar = (await page.getByRole("link", { name: "Ver a página" }).getAttribute("href")) ?? "";
+  const visitar = async (nome: string, celular: string) => {
+    const v = await (await browser.newContext({ viewport: { width: 1280, height: 880 } })).newPage();
+    await v.goto(linkDeCotar);
+    await v.getByLabel("Seu nome").fill(nome);
+    await v.getByLabel("Seu WhatsApp").fill(celular);
+    await v.getByLabel("Estado onde o veículo circula").selectOption({ label: "Rio de Janeiro" });
+    await v.getByLabel(/Aceito que um vendedor/).check();
+    return v;
+  };
+  const visita = await visitar("Lívia Campos", "21955550177");
+  await foto(visita, "10-cliente-cota-sozinho");
+  await visita.getByRole("button", { name: "Continuar" }).click();
+  await escolherEm(visita, "Marca", "hyundai", "Hyundai");
+  await escolherEm(visita, "Modelo", "hb20 comf 1.0 flex", "HB20 Comf./C.Plus/C.Style 1.0 Flex 12V");
+  await escolherEm(visita, "Ano do modelo", "2018", "2018");
+  await visita.getByText(/^Valor na FIPE de/).waitFor();
+  await visita.getByRole("button", { name: "Ver os meus preços" }).click();
+  await expect(visita.getByRole("region", { name: "Plano Principal" })).toBeVisible();
+  // Outro cliente deixa o contato e para antes do veículo.
+  const parou = await visitar("Otávio Lemos", "21955550199");
+  await parou.getByRole("button", { name: "Continuar" }).click();
+  await expect(parou.getByText("Passo 2 de 2")).toBeVisible();
+
   await page.goto("/negociacoes/nova");
   await page.getByLabel("Nome").fill("Marina Duarte");
   await page.getByLabel("Celular com WhatsApp").fill("11955550142");
   await page.getByLabel("Estado onde circula").selectOption({ label: "São Paulo" });
-  const escolher = async (campo: string, busca: string, opcao: string) => {
-    const caixa = page.getByRole("combobox", { name: campo, exact: true });
-    await caixa.click();
-    await caixa.fill(busca);
-    await page.getByRole("option", { name: opcao }).first().click();
-  };
-  await escolher("Marca", "hyundai", "Hyundai");
-  await escolher("Modelo", "creta att", "Creta Attitude 1.6 16V Flex Aut.");
-  await escolher("Ano do modelo", "2018", "2018");
+  await escolherEm(page, "Marca", "hyundai", "Hyundai");
+  await escolherEm(page, "Modelo", "creta att", "Creta Attitude 1.6 16V Flex Aut.");
+  await escolherEm(page, "Ano do modelo", "2018", "2018");
   await page.getByText(/Tabela de .+ Dá para corrigir/).waitFor();
   await foto(page, "02-cliente-e-veiculo");
   await page.getByRole("button", { name: "Ver planos e preços" }).click();

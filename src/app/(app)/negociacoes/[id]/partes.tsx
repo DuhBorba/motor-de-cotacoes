@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Aviso } from "@/componentes/basicos";
-import { BotaoEnviar } from "@/componentes/interativos";
+import { BotaoEnviar, Correndo } from "@/componentes/interativos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
 import { ETAPAS, NOME_ETAPA, type Etapa } from "@/lib/formatos";
 import { anotar, moverNegociacao } from "../acoes";
@@ -11,9 +11,11 @@ export function Etapas({ id, cliente, atual }: { id: string; cliente: string; at
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [movendo, mover] = useTransition();
+  const [destino, setDestino] = useState<Etapa | null>(null);
   const ir = (para: Etapa) => {
     setErro(null);
     if (para === "venda" || para === "perdida") return setPedido({ id, cliente, para });
+    setDestino(para);
     mover(async () => {
       const r = await moverNegociacao({ negociacao: id, etapa: para });
       if (!r.ok) setErro(r.erro);
@@ -25,10 +27,10 @@ export function Etapas({ id, cliente, atual }: { id: string; cliente: string; at
         {ETAPAS.map((e) => (
           <label key={e} className="pilula">
             <input
-              type="radio" name="etapa" checked={atual === e} disabled={movendo}
+              type="radio" name="etapa" checked={(movendo ? destino : atual) === e} disabled={movendo}
               onChange={() => ir(e)}
             />
-            <span>{NOME_ETAPA[e]}</span>
+            <span>{NOME_ETAPA[e]}<Correndo ativa={movendo && destino === e} /></span>
           </label>
         ))}
       </div>

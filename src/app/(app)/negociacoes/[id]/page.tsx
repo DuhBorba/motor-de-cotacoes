@@ -1,15 +1,17 @@
 import { FileText, Flag, MessageCircle, Pencil, StickyNote, UserPlus, Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkBotao } from "@/componentes/interativos";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { Dinheiro, Impresso, Linha } from "@/componentes/papel";
 import {
   ESTADOS, NOME_ETAPA, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia,
-  linkWhatsApp, numeroCotacao, placa, reais, type Etapa,
+  linkWhatsApp, nomeDoVeiculo, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
+import { chamarClienteDoSite } from "@/servidor/site";
 import { exigirPessoa } from "@/servidor/sessao";
 import { Anotacao, Etapas } from "./partes";
 
@@ -46,14 +48,18 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
       >
         <a
           className="botao botao--claro" target="_blank" rel="noreferrer"
-          href={linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)}
+          href={
+            n.origem === "site"
+              ? chamarClienteDoSite(n, pessoa.nome)
+              : linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)
+          }
         >
           <MessageCircle size={17} aria-hidden /> Conversar
         </a>
         {etapa !== "venda" && (
-          <Link href={`/negociacoes/${n.id}/cotar`} className="botao">
-            {cotacoes?.length ? "Nova cotação" : "Cotar"}
-          </Link>
+          <LinkBotao href={`/negociacoes/${n.id}/cotar`}>
+            {cotacoes?.length ? "Nova cotação" : n.marca ? "Cotar" : "Completar o veículo"}
+          </LinkBotao>
         )}
       </Cabecalho>
 
@@ -108,8 +114,12 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
               </ul>
             ) : (
               <Vazio titulo="Ainda sem cotação">
-                <p className="mb-4">Veja os planos que servem para esse veículo.</p>
-                <Link href={`/negociacoes/${n.id}/cotar`} className="botao">Cotar</Link>
+                <p className="mb-4">
+                  {n.marca
+                    ? "Veja os planos que servem para esse veículo."
+                    : "O cliente deixou o contato no site e parou antes de escolher o veículo."}
+                </p>
+                <LinkBotao href={`/negociacoes/${n.id}/cotar`}>{n.marca ? "Cotar" : "Completar o veículo"}</LinkBotao>
               </Vazio>
             )}
           </section>
@@ -117,19 +127,20 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
           <section className="cartao">
             <div className="mb-1 flex items-center justify-between gap-3">
               <h2>Cliente e veículo</h2>
-              <Link href={`/negociacoes/${n.id}/editar`} className="botao botao--claro botao--baixo">
+              <LinkBotao href={`/negociacoes/${n.id}/editar`} className="botao--claro botao--baixo">
                 <Pencil size={14} aria-hidden /> Editar
-              </Link>
+              </LinkBotao>
             </div>
             <dl className="conta">
               {[
                 ["Celular", celular(n.cliente_celular)],
                 ["E-mail", n.cliente_email ?? "Não informado"],
-                ["Veículo", `${n.marca} ${n.modelo}`],
+                ["Veículo", nomeDoVeiculo(n)],
                 ["Ano do modelo", anoModelo(n.ano_modelo)],
                 ["Placa", placa(n.placa)],
-                ["Valor FIPE", reais(n.valor_fipe_centavos)],
+                ["Valor FIPE", n.valor_fipe_centavos === null ? "Não informado" : reais(n.valor_fipe_centavos)],
                 ["Circula em", n.uf ? ESTADOS[n.uf] : "Não informado"],
+                ...(n.aceite_em ? [["Aceitou o contato em", dataHoraBr(n.aceite_em)]] : []),
               ].map(([nome, valor]) => (
                 <Linha key={nome} nome={nome}>
                   {nome === "Veículo" || nome === "E-mail" ? valor : <Impresso>{valor}</Impresso>}

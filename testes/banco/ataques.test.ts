@@ -286,6 +286,176 @@ describe("usuário desativado", () => {
   });
 });
 
+describe("cliente que chega pelo site", () => {
+  const { cliente_nome, uf, tipo, marca, modelo, ano_modelo, valor_fipe_centavos } = VEICULO;
+  const CRETA = { tipo, marca, modelo, ano_modelo, valor_fipe_centavos, digitado: false };
+  const fone = () => `119${Math.floor(1e7 + Math.random() * 9e7)}`;
+  const codigoDe = async (p: Pessoa) =>
+    (await servico.from("perfis").select("codigo_do_link").eq("id", p.id).single()).data!.codigo_do_link;
+  type Pedido = { id?: string; codigo?: string; celular?: string; uf?: string; veiculo?: object | null };
+  const receber = async ({ id = randomUUID(), codigo = "", celular = fone(), veiculo = null, ...resto }: Pedido = {}) => {
+    const { data, error } = await servico
+      .rpc("receber_do_site", {
+        p_id: id, p_codigo: codigo,
+        p_contato: { cliente_nome, cliente_celular: celular, uf: resto.uf ?? uf },
+        ...(veiculo && { p_veiculo: veiculo as typeof CRETA }),
+      })
+      .single();
+    if (error) throw new Error(error.message);
+    return data;
+  };
+  const doCelular = async (celular: string) =>
+    (await servico.from("negociacoes").select("id, marca, modelo, vendedor_id").eq("cliente_celular", celular).order("criada_em")).data!;
+
+  it("quem está logado não chama a função do site nem se passa por ele", async () => {
+    const pedido = { p_id: randomUUID(), p_codigo: "", p_contato: { cliente_nome, cliente_celular: fone(), uf } };
+    expect((await ana.banco.rpc("receber_do_site", pedido)).error?.code).toBe("42501");
+    expect((await anonimo.rpc("receber_do_site", pedido)).error?.code).toBe("42501");
+    const agora = new Date().toISOString();
+    const criar = await ana.banco.from("negociacoes").insert({ ...VEICULO, origem: "site", aceite_em: agora });
+    expect(criar.error?.code).toBe("42501");
+    const id = await novaNegociacao(ana);
+    for (const mudanca of [{ origem: "site" }, { aceite_em: agora }]) {
+      const { error } = await ana.banco.from("negociacoes").update(mudanca).eq("id", id);
+      expect(error?.code, JSON.stringify(mudanca)).toBe("42501");
+    }
+    const link = await ana.banco.from("perfis").update({ codigo_do_link: "00000000" }).eq("id", ana.id);
+    expect(link.error?.code).toBe("42501");
+  });
+
+  it("sem o aceite do contato, nem a chave de serviço grava", async () => {
+    const { error } = await servico.from("negociacoes").insert({ ...VEICULO, vendedor_id: ana.id, origem: "site" });
+    expect(error?.code).toBe("23514");
+  });
+
+  it("o contato já está na lista do vendedor antes de existir veículo", async () => {
+    const { negociacao, vendedor } = await receber({ codigo: await codigoDe(ana) });
+    expect(vendedor).toBe(ana.id);
+    const lead = await ana.banco.from("negociacoes").select("origem, etapa, cliente_nome, marca").eq("id", negociacao).single();
+    expect(lead.data).toEqual({ origem: "site", etapa: "novo_lead", cliente_nome, marca: null });
+    expect((await beto.banco.from("negociacoes").select("id").eq("id", negociacao)).data).toEqual([]);
+  });
+
+  it("sem veículo não há cotação, e só o site cria negociação assim", async () => {
+    const { negociacao } = await receber({ codigo: await codigoDe(ana) });
+    await expect(gravarCotacao(ana, negociacao)).rejects.toThrow("negociacoes_veiculo_inteiro");
+    expect(await etapaDe(negociacao)).toBe("novo_lead");
+    const vazia = await ana.banco.from("negociacoes").insert({ cliente_nome, cliente_celular: fone(), uf });
+    expect(vazia.error?.code).toBe("23514");
+    const id = await novaNegociacao(ana);
+    const apagar = await ana.banco
+      .from("negociacoes").update({ tipo: null, marca: null, modelo: null, valor_fipe_centavos: null }).eq("id", id);
+    expect(apagar.error?.code).toBe("23514");
+    const metade = await ana.banco.from("negociacoes").update({ marca: "Fiat" }).eq("id", negociacao);
+    expect(metade.error?.code).toBe("23514");
+  });
+
+  it("o veículo completa o mesmo contato, e o vendedor pode completar por ele", async () => {
+    const [id, celular] = [randomUUID(), fone()];
+    const antes = await receber({ id, celular });
+    const depois = await receber({ id, celular, veiculo: CRETA });
+    expect(depois).toEqual(antes);
+    expect(await doCelular(celular)).toEqual([{ id, marca, modelo, vendedor_id: antes.vendedor }]);
+
+    const { negociacao } = await receber({ codigo: await codigoDe(ana) });
+    const completar = await ana.banco
+      .from("negociacoes").update({ tipo, marca, modelo, ano_modelo, valor_fipe_centavos }).eq("id", negociacao);
+    expect(completar.error).toBeNull();
+    await gravarCotacao(ana, negociacao);
+    expect(await etapaDe(negociacao)).toBe("cotacao");
+  });
+
+  it("corrigir o telefone no passo 1 não cria outro contato", async () => {
+    const [id, errado, certo] = [randomUUID(), fone(), fone()];
+    await receber({ id, celular: errado });
+    await receber({ id, celular: certo });
+    expect(await doCelular(errado)).toEqual([]);
+    expect(await doCelular(certo)).toHaveLength(1);
+  });
+
+  it("outro veículo do mesmo cliente é outra negociação, com o mesmo vendedor", async () => {
+    const celular = fone();
+    const primeira = await receber({ celular, veiculo: CRETA });
+    const segunda = await receber({ celular, veiculo: { ...CRETA, modelo: "HB20" } });
+    expect(segunda.vendedor).toBe(primeira.vendedor);
+    expect((await doCelular(celular)).map((n) => n.modelo)).toEqual([modelo, "HB20"]);
+  });
+
+  it("o link pessoal vale mais que o vendedor anterior", async () => {
+    const celular = fone();
+    expect((await receber({ codigo: await codigoDe(beto), celular, veiculo: CRETA })).vendedor).toBe(beto.id);
+    expect((await receber({ codigo: await codigoDe(ana), celular, veiculo: CRETA })).vendedor).toBe(ana.id);
+  });
+
+  it("cliente que já tem vendedor volta para o mesmo, se ele atende o estado", async () => {
+    const celular = fone();
+    await receber({ codigo: await codigoDe(beto), celular });
+    for (let i = 0; i < 3; i++) expect((await receber({ celular })).vendedor).toBe(beto.id);
+    // Voltar sem escolher o veículo continua o mesmo contato, não empilha três.
+    expect(await doCelular(celular)).toHaveLength(1);
+
+    // Uma base só do Sudeste: cliente do Paraná não fica com quem não pode cotar para ele.
+    const base = `so-sudeste-${randomUUID().slice(0, 8)}`;
+    await servico.from("bases").insert({ id: base, nome: base, publico: "interno" });
+    await servico.from("base_regionais").insert({ base_id: base, regional_id: "sudeste" });
+    const daBase = await criarPessoa("vendedor", { base_id: base });
+    const outro = fone();
+    await receber({ codigo: await codigoDe(daBase), celular: outro });
+    expect((await receber({ celular: outro, uf: "SP" })).vendedor).toBe(daBase.id);
+    expect((await receber({ celular: outro, uf: "PR" })).vendedor).not.toBe(daBase.id);
+    await servico.from("perfis").update({ base_id: "ligados-internos", ativo: false }).eq("id", daBase.id);
+    expect((await servico.from("bases").delete().eq("id", base)).error).toBeNull();
+  });
+
+  it("três clientes no mesmo segundo caem em três vendedores", async () => {
+    await criarPessoa("vendedor");
+    const quem = await Promise.all([receber(), receber(), receber()]);
+    expect(new Set(quem.map((q) => q.vendedor)).size).toBe(3);
+  });
+
+  it("link de quem saiu cai na fila, e nunca em quem está desativado", async () => {
+    const saiu = await criarPessoa("vendedor");
+    const codigo = await codigoDe(saiu);
+    const celular = fone();
+    expect((await receber({ codigo, celular })).vendedor).toBe(saiu.id);
+    await servico.from("perfis").update({ ativo: false }).eq("id", saiu.id);
+    expect((await receber({ codigo, celular })).vendedor).not.toBe(saiu.id);
+  });
+
+  it("enviar duas vezes cria um cliente só, e o id de outro não encosta no dele", async () => {
+    const [id, celular] = [randomUUID(), fone()];
+    const [x, y] = await Promise.all([
+      receber({ id, celular, veiculo: CRETA }), receber({ id, celular, veiculo: CRETA }),
+    ]);
+    expect(x).toEqual(y);
+    expect(await doCelular(celular)).toHaveLength(1);
+
+    const deAna = await novaNegociacao(ana);
+    for (const alheio of [id, deAna]) {
+      const intruso = await receber({ id: alheio, veiculo: { ...CRETA, modelo: "Invadido" } });
+      expect(intruso.negociacao).not.toBe(alheio);
+      const { data } = await servico.from("negociacoes").select("modelo").eq("id", alheio).single();
+      expect(data?.modelo).toBe(modelo);
+    }
+  });
+
+  it("o preço da página é o menor das tabelas em vigor", async () => {
+    const { data } = await servico.rpc("vitrine_do_site");
+    const planos = data as { id: string; desde_centavos: number; servicos: string[] }[];
+    const menores = await comoDono((c) =>
+      c.query<{ plano_id: string; menor: number }>(
+        `select m.plano_id, min(m.centavos)::int as menor from faixa_mensalidades m
+           join faixas f on f.id = m.faixa_id join tabelas_preco t on t.id = f.tabela_id
+          where $1::date between t.vigente_de and coalesce(t.vigente_ate, 'infinity')
+          group by 1 order by 1`,
+        [hoje()],
+      ),
+    );
+    expect(planos.map((p) => [p.id, p.desde_centavos]).sort()).toEqual(menores.rows.map((m) => [m.plano_id, m.menor]));
+    for (const p of planos) expect(p.servicos.length, p.id).toBeGreaterThan(0);
+  });
+});
+
 describe("cotação é retrato", () => {
   it("nem a chave de serviço altera ou apaga", async () => {
     const id = await novaNegociacao(ana);

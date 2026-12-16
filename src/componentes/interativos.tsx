@@ -1,11 +1,25 @@
 "use client";
 
 import { Check, Copy, X } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { lerReais, reais } from "@/lib/formatos";
 
-/** Botão de envio: trava e avisa enquanto a ação roda. */
+/** A faixa da pista correndo: o sinal de espera do sistema. O pai precisa ser `relative`. */
+export const Correndo = ({ ativa }: { ativa: boolean }) => (
+  <span className="correndo" data-ativa={ativa ? "" : undefined} aria-hidden />
+);
+
+/** Vai dentro de um Link e corre enquanto a próxima tela não abre. */
+export const Abrindo = () => <Correndo ativa={useLinkStatus().pending} />;
+
+/** Link com cara de botão. */
+export function LinkBotao({ children, className = "", ...resto }: ComponentProps<typeof Link>) {
+  return <Link {...resto} className={`botao ${className}`}>{children}<Abrindo /></Link>;
+}
+
+/** Botão de envio: trava e avisa enquanto a ação roda, sem mudar de tamanho. */
 export function BotaoEnviar({
   children, enviando, className = "", disabled, ...resto
 }: ComponentProps<"button"> & { enviando?: boolean }) {
@@ -19,7 +33,9 @@ export function BotaoEnviar({
       disabled={ocupado || disabled}
       aria-busy={ocupado}
     >
-      {ocupado ? "Aguarde..." : children}
+      <span className={`inline-flex items-center gap-[inherit] ${ocupado ? "invisible" : ""}`}>{children}</span>
+      {ocupado && <span className="absolute inset-0 grid place-items-center whitespace-nowrap">Aguarde...</span>}
+      <Correndo ativa={!!ocupado} />
     </button>
   );
 }

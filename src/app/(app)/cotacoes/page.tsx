@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkBotao } from "@/componentes/interativos";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import {
@@ -132,9 +133,9 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
 
         {paginas > 1 && (
           <nav aria-label="Páginas" className="mt-4 flex items-center justify-between gap-3 border-t border-linha pt-4">
-            {pagina > 1 ? <Link className="botao botao--claro" href={link({ pagina: String(pagina - 1) })}>Anteriores</Link> : <span />}
+            {pagina > 1 ? <LinkBotao className="botao--claro" href={link({ pagina: String(pagina - 1) })}>Anteriores</LinkBotao> : <span />}
             <span className="text-fraco">Página {pagina} de {paginas}</span>
-            {pagina < paginas ? <Link className="botao botao--claro" href={link({ pagina: String(pagina + 1) })}>Próximas</Link> : <span />}
+            {pagina < paginas ? <LinkBotao className="botao--claro" href={link({ pagina: String(pagina + 1) })}>Próximas</LinkBotao> : <span />}
           </nav>
         )}
       </section>

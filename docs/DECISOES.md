@@ -10,7 +10,7 @@ ficaram de fora porque um site público com login e a marca real pareceria o sis
 número da proposta. Impressa, cabe em uma folha.
 
 **O funil é um varal de fichas.** O carimbo diz a situação de cada negociação. O amarelo
-aparece quando o cliente abriu a proposta, que é a hora de ligar.
+aparece quando o cliente cotou pelo site ou abriu a proposta, que é a hora de ligar.
 
 **Todos os planos aparecem já com preço.** O vendedor compara antes de escolher. Ele também
 pode gerar a proposta sem escolher nenhum e deixar a decisão para o cliente.
@@ -34,6 +34,32 @@ cotar de novo.
 **A proposta pública não mostra o telefone nem o e-mail do cliente.** O link pode ser
 repassado a qualquer pessoa.
 
+**A página principal é a do cliente.** Quem abre o endereço do site cota ali mesmo. A equipe entra
+por **Área da equipe**, e depois de entrar o mesmo endereço mostra o Início.
+
+**O cliente cota sozinho e já sai com vendedor.** A página pública usa o mesmo motor e a mesma
+proposta da equipe, então o preço é igual. Quem atende é escolhido nesta ordem:
+
+1. o dono do link que o cliente abriu;
+2. entre os que atendem o estado do veículo, quem já cuida daquele WhatsApp, para dois vendedores
+   não ligarem para a mesma pessoa;
+3. depois, quem está há mais tempo sem receber cliente do site.
+
+**O contato vem primeiro e é guardado na hora.** Nome, WhatsApp e estado são o primeiro passo, e o
+veículo é o segundo. Quem desiste no meio já está na lista de um vendedor. O cliente precisa marcar
+que aceita ser chamado, e a data desse aceite fica gravada.
+
+**Veículo escrito pelo cliente não mostra preço.** O valor precisa vir da FIPE. Se ela estiver fora
+do ar, o pedido chega ao vendedor com o aviso para conferir.
+
+**A página do cliente é uma estrada.** A faixa do logo vira uma pista que atravessa a página. O
+veículo anda nela com a rolagem, cada etapa é impressa pouco antes de ele chegar, e ele estaciona no fim.
+Quem escolhe moto vê uma moto. Ela anima mesmo com os efeitos de animação do aparelho desligados,
+porque o veículo só anda quando a pessoa rola. Na economia de dados, tudo aparece pronto e parado.
+
+**Só a página do cliente aparece no Google.** Login, propostas e links pessoais dos vendedores pedem
+para ficar fora da busca.
+
 **Tela de Conferência.** Depois de mudar um preço, o administrador vê na hora se os 10 casos
 conhecidos continuam batendo.
 
@@ -51,8 +77,27 @@ repetidas. O desempate segue a regra do playbook e tem teste próprio.
 **O navegador não fala com o banco.** Tudo passa pelo servidor. Por isso nenhuma chave, nem a
 pública, vai para o navegador, e a página não consegue ler o cookie da sessão.
 
+**A página pública tem limites próprios.** São 10 contatos e 10 cotações por hora para cada visitante, e
+300 de cada por dia no total. Das 500 consultas diárias da FIPE, o site usa no máximo 300, e o resto fica para a
+equipe.
+
+**A animação só chega depois do primeiro movimento.** GSAP e Lenis são baixados quando a pessoa rola,
+toca ou mexe o mouse, e nada se move antes disso. Um veículo entrando na pista durante a abertura
+ocupava a placa de vídeo, e a nota de velocidade no celular (Lighthouse) caía de 99 para 72. Do jeito
+atual, medida no computador de desenvolvimento, ela fica entre 92 e 100 no celular, conforme a carga da
+máquina, e em 100 no computador.
+
+**Endereço errado responde 404, e tela do sistema pede login.** Quem não entrou só abre a lista de
+páginas públicas. As telas do sistema levam ao login, e qualquer outro endereço cai na página de erro.
+Registro de outro vendedor e registro que não existe dão a mesma resposta, sem dizer qual dos dois é.
+
 ## O que ficou de fora
 
+- **Confirmar o WhatsApp do cliente por código.** Exigiria um serviço pago de mensagens. Um número
+  inventado chega à lista, e o vendedor marca como perdida.
+- **Avisar o vendedor fora do sistema** quando um cliente chega pelo site. Hoje ele vê no Início.
+- **Juntar cotações do mesmo cliente.** Quem volta para cotar de novo pode abrir outra negociação,
+  em geral com o mesmo vendedor.
 - **Recuperar a senha por e-mail.** O administrador gera uma senha nova em Usuários. Enviar
   e-mail exigiria um domínio próprio.
 - **Verificação em duas etapas**, recomendada para o administrador num uso real.

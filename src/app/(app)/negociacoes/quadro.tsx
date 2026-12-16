@@ -6,11 +6,11 @@ import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
 import { Dinheiro, Impresso } from "@/componentes/papel";
-import { ETAPAS, NOME_ETAPA, haQuanto, numeroCotacao, type Etapa } from "@/lib/formatos";
+import { ETAPAS, NOME_ETAPA, haQuanto, nomeDoVeiculo, numeroCotacao, type Etapa } from "@/lib/formatos";
 import { moverNegociacao } from "./acoes";
 
 export type Cartao = {
-  id: string; cliente_nome: string; marca: string; modelo: string; etapa_desde: string;
+  id: string; origem: string; cliente_nome: string; marca: string | null; modelo: string | null; etapa_desde: string;
   motivo_perda: string | null; venda_mensalidade_centavos: number | null;
   perfis: { nome: string } | null;
   cotacoes: {
@@ -170,9 +170,12 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
         >
           {n.cliente_nome}
         </Link>
-        <span className="line-clamp-2 text-[13px] leading-snug text-texto">{n.marca} {n.modelo}</span>
+        <span className="line-clamp-2 text-[13px] leading-snug text-texto">{nomeDoVeiculo(n)}</span>
         {mostraVendas && n.perfis && (
           <span className="block text-[13px] text-texto">Com {n.perfis.nome}</span>
+        )}
+        {n.origem === "site" && carimbo !== DO_SITE && (
+          <span className="block text-[13px] text-texto">{DO_SITE}</span>
         )}
       </div>
       <p className="picote flex flex-wrap items-baseline justify-between gap-x-2 pt-2">
@@ -190,14 +193,19 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
   );
 }
 
-/** O carimbo da ficha. Amarelo é só quando o cliente abriu a proposta: é a hora de ligar. */
+const DO_SITE = "Veio do site";
+
+/** O carimbo da ficha. Amarelo é a hora de ligar: cotou no site ou abriu a proposta. */
 function situacao(n: Cartao, etapa: Etapa, hoje: string): [texto: string, tipo: string] {
   const cot = n.cotacoes[0];
   if (etapa === "perdida") return [n.motivo_perda ?? "Perdida", "perigo"];
   if (etapa === "venda") return ["Fechada", "certo"];
+  const doSite = n.origem === "site" && (etapa === "novo_lead" || etapa === "cotacao");
+  if (!cot && doSite) return [DO_SITE, "faixa"];
   if (!cot) return [etapa === "novo_lead" ? "Novo" : "Sem cotação", "neutra"];
   if (cot.status !== "ok") return ["Fora da tabela", "perigo"];
   if (cot.valida_ate < hoje) return ["Vencida", "neutra"];
   if (cot.valida_ate === hoje) return ["Vence hoje", "atencao"];
+  if (doSite) return [DO_SITE, "faixa"];
   return cot.proposta_visitas ? ["Cliente abriu", "faixa"] : ["Não abriu", "neutra"];
 }

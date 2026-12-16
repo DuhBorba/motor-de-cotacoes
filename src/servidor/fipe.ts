@@ -5,11 +5,11 @@ import { lerReais } from "@/lib/formatos";
 import type { TipoVeiculo } from "@/motor";
 
 /**
- * Tabela FIPE pela API pública. Resposta de terceiro é hostil: endereço fixo, códigos
+ * Tabela FIPE pela API pública. Resposta de terceiro é hostil: endereço do servidor, códigos
  * conferidos, tempo máximo e formato validado. O cache de um dia existe porque o limite
  * é de 500 consultas por dia, e o preço só muda uma vez por mês.
  */
-const RAIZ = "https://fipe.parallelum.com.br/api/v2";
+const RAIZ = process.env.FIPE_URL || "https://fipe.parallelum.com.br/api/v2";
 const TIPO: Record<TipoVeiculo, string> = {
   carro: "cars",
   moto: "motorcycles",
@@ -44,6 +44,21 @@ async function buscar<T>(caminho: string, formato: z.ZodType<T>): Promise<T> {
     console.warn("FIPE indisponível:", caminho, e instanceof Error ? e.message : "");
     throw new FipeIndisponivel();
   }
+}
+
+const Codigo = z.string().regex(/^\d{1,8}$/);
+export const VeiculoNaFipe = z.object({
+  marca: Codigo, modelo: Codigo, ano: z.string().regex(/^\d{1,5}-\d{1,2}$/),
+});
+const Consulta = VeiculoNaFipe.partial().extend({ tipo: z.enum(["carro", "moto", "caminhao"]) });
+export const lerConsulta = (filtros: URLSearchParams) =>
+  Consulta.safeParse(Object.fromEntries(filtros));
+
+/** marcas -> modelos -> anos -> preço, conforme o que vier preenchido. */
+export async function consultarFipe({ tipo, marca, modelo, ano }: z.infer<typeof Consulta>) {
+  if (marca && modelo && ano) return { preco: await precoDaFipe(tipo, marca, modelo, ano) };
+  if (marca && modelo) return { opcoes: await anosDaFipe(tipo, marca, modelo) };
+  return { opcoes: marca ? await modelosDaFipe(tipo, marca) : await marcasDaFipe(tipo) };
 }
 
 export type Opcao = { codigo: string; nome: string };

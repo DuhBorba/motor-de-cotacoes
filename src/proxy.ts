@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE_DA_SESSAO } from "@/lib/cookie-da-sessao";
+import { rumoDoVisitante } from "@/lib/enderecos";
 
 /**
  * Renova a sessão, manda para o login quem não entrou e define a CSP.
@@ -8,7 +9,6 @@ import { COOKIE_DA_SESSAO } from "@/lib/cookie-da-sessao";
  * O redirecionamento é conforto: cada página e cada action conferem de novo quem é a
  * pessoa, e o banco confere mais uma vez pela RLS.
  */
-const PUBLICAS = [/^\/entrar$/, /^\/p\/[^/]+$/];
 
 function politica(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
@@ -28,11 +28,12 @@ function politica(nonce: string): string {
 
 export async function proxy(pedido: NextRequest) {
   const csp = politica(Buffer.from(crypto.randomUUID()).toString("base64"));
-  const seguir = () => {
-    const cabecalhos = new Headers(pedido.headers);
-    cabecalhos.set("Content-Security-Policy", csp);
-    return NextResponse.next({ request: { headers: cabecalhos } });
+  const comPolitica = () => {
+    const headers = new Headers(pedido.headers);
+    headers.set("Content-Security-Policy", csp);
+    return { request: { headers } };
   };
+  const seguir = () => NextResponse.next(comPolitica());
   let resposta = seguir();
 
   const url = process.env.SUPABASE_URL;
@@ -52,15 +53,21 @@ export async function proxy(pedido: NextRequest) {
   });
   const { data } = await banco.auth.getClaims();
 
-  const caminho = pedido.nextUrl.pathname;
-  if (!data?.claims && !PUBLICAS.some((p) => p.test(caminho))) {
-    if (caminho.startsWith("/api/")) {
-      return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
-    }
+  const rumo = data?.claims ? "seguir" : rumoDoVisitante(pedido.nextUrl.pathname);
+  if (rumo === "recusar") {
+    return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
+  }
+  if (rumo !== "seguir") {
     const destino = pedido.nextUrl.clone();
-    destino.pathname = "/entrar";
     destino.search = "";
-    return NextResponse.redirect(destino);
+    if (rumo === "entrar") {
+      destino.pathname = "/entrar";
+      return NextResponse.redirect(destino);
+    }
+    // A página principal é a do cliente; para quem já entrou, a raiz é o Início. Endereço que
+    // não é de ninguém vai para um que não existe, e o Next responde 404.
+    destino.pathname = rumo === "site" ? "/cote" : "/endereco-que-nao-existe";
+    resposta = NextResponse.rewrite(destino, comPolitica());
   }
 
   resposta.headers.set("Content-Security-Policy", csp);

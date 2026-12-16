@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"negociacoes": {
                   Row: {
-                    "ano_modelo": number | null,"atualizada_em": string,"cliente_celular": string,"cliente_email": string | null,"cliente_nome": string,"criada_em": string,"etapa": string,"etapa_desde": string,"id": string,"marca": string,"modelo": string,"motivo_perda": string | null,"placa": string | null,"tipo": string,"uf": string | null,"valor_fipe_centavos": number,"venda_adesao_centavos": number | null,"venda_cotacao_id": string | null,"venda_mensalidade_centavos": number | null,"venda_plano_id": string | null,"vendedor_id": string
+                    "aceite_em": string | null,"ano_modelo": number | null,"atualizada_em": string,"cliente_celular": string,"cliente_email": string | null,"cliente_nome": string,"criada_em": string,"etapa": string,"etapa_desde": string,"id": string,"marca": string | null,"modelo": string | null,"motivo_perda": string | null,"origem": string,"placa": string | null,"tipo": string | null,"uf": string | null,"valor_fipe_centavos": number | null,"venda_adesao_centavos": number | null,"venda_cotacao_id": string | null,"venda_mensalidade_centavos": number | null,"venda_plano_id": string | null,"vendedor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular": string,"cliente_email"?: string | null,"cliente_nome": string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca": string,"modelo": string,"motivo_perda"?: string | null,"placa"?: string | null,"tipo": string,"uf"?: string | null,"valor_fipe_centavos": number,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
+                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular": string,"cliente_email"?: string | null,"cliente_nome": string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string | null,"modelo"?: string | null,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo"?: string | null,"uf"?: string | null,"valor_fipe_centavos"?: number | null,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
                   }
                   Update: {
-                    "ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular"?: string,"cliente_email"?: string | null,"cliente_nome"?: string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string,"modelo"?: string,"motivo_perda"?: string | null,"placa"?: string | null,"tipo"?: string,"uf"?: string | null,"valor_fipe_centavos"?: number,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
+                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular"?: string,"cliente_email"?: string | null,"cliente_nome"?: string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string | null,"modelo"?: string | null,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo"?: string | null,"uf"?: string | null,"valor_fipe_centavos"?: number | null,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
                   }
                   Relationships: [
                     {
@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"perfis": {
                   Row: {
-                    "ativo": boolean,"base_id": string,"criado_em": string,"email": string,"id": string,"nome": string,"papel": string,"whatsapp": string | null
+                    "ativo": boolean,"base_id": string,"codigo_do_link": string,"criado_em": string,"email": string,"id": string,"nome": string,"papel": string,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ativo"?: boolean,"base_id": string,"criado_em"?: string,"email": string,"id": string,"nome": string,"papel"?: string,"whatsapp"?: string | null
+                    "ativo"?: boolean,"base_id": string,"codigo_do_link"?: string,"criado_em"?: string,"email": string,"id": string,"nome": string,"papel"?: string,"whatsapp"?: string | null
                   }
                   Update: {
-                    "ativo"?: boolean,"base_id"?: string,"criado_em"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: string,"whatsapp"?: string | null
+                    "ativo"?: boolean,"base_id"?: string,"codigo_do_link"?: string,"criado_em"?: string,"email"?: string,"id"?: string,"nome"?: string,"papel"?: string,"whatsapp"?: string | null
                   }
                   Relationships: [
                     {
@@ -541,6 +541,11 @@ isOneToOne: false
 "mover_negociacao":
 { Args: { "p_cotacao"?: string,"p_etapa": string,"p_motivo"?: string,"p_negociacao": string,"p_plano"?: string }; Returns: undefined
                            },
+"receber_do_site":
+{ Args: { "p_codigo": string,"p_contato": Json,"p_id": string,"p_veiculo"?: Json }; Returns: {
+              "negociacao": string,"vendedor": string
+            }[]
+                           },
 "registrar_visita":
 { Args: { "p_token": string }; Returns: undefined
                            },
@@ -567,6 +572,9 @@ isOneToOne: false
                            },
 "salvar_tabela":
 { Args: { "p_adesao_padrao_centavos": number,"p_id": string,"p_nome": string,"p_vigente_ate": string,"p_vigente_de": string }; Returns: undefined
+                           },
+"vitrine_do_site":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            }
           }
           Enums: {

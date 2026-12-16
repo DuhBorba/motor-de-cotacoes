@@ -160,6 +160,7 @@
 
   /* Botões. A ação principal é tinta cheia. */
   .botao {
+    position: relative;
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
@@ -186,6 +187,27 @@
   }
   .botao[aria-busy="true"] {
     cursor: progress;
+    opacity: 1;
+  }
+  /* Espera: a faixa da pista corre no rodapé do botão. O atraso evita piscar no que abre rápido. */
+  .correndo {
+    position: absolute;
+    inset: auto 12px 5px;
+    height: 3px;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, currentColor 60%, transparent 0) 0 0 / 15px 3px repeat-x;
+  }
+  .correndo[data-ativa] {
+    opacity: 1;
+    transition: opacity 0.1s 0.12s;
+    animation: correr 0.45s linear infinite;
+  }
+  .botao > .correndo {
+    color: var(--color-faixa);
+  }
+  .botao:is(.botao--claro, .botao--perigo) > .correndo {
+    color: inherit;
   }
   .botao--claro,
   .botao--perigo {
@@ -231,6 +253,15 @@
   }
   .elo:hover {
     text-decoration-color: currentColor;
+  }
+  /* No dedo, o link curto responde numa área maior que a letra, sem mudar o desenho. */
+  @media (pointer: coarse) {
+    .elo { position: relative; }
+    .elo::after {
+      content: "";
+      position: absolute;
+      inset: -7px -6px;
+    }
   }
 
   /* Superfícies */
@@ -456,6 +487,9 @@
   .pilula input:disabled + span {
     opacity: 0.5;
   }
+  .pilula input:disabled + span:has(.correndo[data-ativa]) {
+    opacity: 1;
+  }
 
   /* Tabela que vira lista de fichas no celular */
   .tabela {
@@ -560,10 +594,14 @@
 
 }
 
+/* Ficam de fora a página do cliente, que só se move com a rolagem, e o aviso de espera. */
+@keyframes correr {
+  to { background-position-x: 15px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.via-pagina, .via-pagina *, .correndo),
+  *:not(.via-pagina, .via-pagina *, .correndo)::before,
+  *:not(.via-pagina, .via-pagina *, .correndo)::after {
     transition: none !important;
     animation: none !important;
   }

@@ -110,6 +110,10 @@ export const NOME_MOTIVO: Record<string, string> = {
   acima_do_teto: "Acima do teto",
 };
 
+/** Quem chegou pelo site e parou no contato ainda não tem veículo. */
+export const nomeDoVeiculo = (n: { marca: string | null; modelo: string | null }) =>
+  n.marca ? `${n.marca} ${n.modelo}` : "Ainda não escolheu o veículo";
+
 /** "Nome Novo!" -> "nome_novo", para o identificador de um cadastro novo. */
 export function identificador(nome: string, separador = "_"): string {
   return nome

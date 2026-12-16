@@ -15,7 +15,7 @@ uma proposta por link. As regras de cálculo (R1 a R26) estão no
 | O que o motor cota, e a partir de quais fontes? | mensalidade, adesão e participação, pelas tabelas de preço do banco. O valor do veículo vem da FIPE |
 | Quem usa, e quais papéis existem? | `admin` (tudo, inclusive Configuração) e `vendedor` (só as próprias negociações) |
 | Várias empresas no mesmo sistema (multi-tenant)? | não. Uma associação, com várias bases de venda |
-| Existe rota pública, sem login? | `/entrar` e `/p/<token>`, a proposta que o cliente abre |
+| Existe rota pública, sem login? | a raiz (para quem não entrou), `/cote` e `/cote/<código do vendedor>`, onde o cliente cota sozinho; `/p/<token>`, a proposta; e `/entrar` |
 | Stack | Next.js, TypeScript, Tailwind e Supabase (ver "Stack") |
 | Onde vai rodar | Vercel e Supabase, os dois em São Paulo |
 
@@ -83,7 +83,12 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 
 - **O navegador não fala com o Supabase.** As variáveis não têm `NEXT_PUBLIC_` de propósito.
 - **`bancoDaSessao()` é o caminho normal**, com a RLS valendo. `bancoDoServico()` ignora a
-  RLS e só aparece em gravar cotação, proposta pública, usuários e limites de uso.
+  RLS e só aparece em gravar cotação, proposta pública, cotação pelo site, usuários e limites
+  de uso.
+- **A página pública não aceita valor do cliente.** Ela manda os códigos da FIPE, e o servidor
+  busca o preço e calcula. Veículo digitado nunca gera preço.
+- **Negociação do site pode estar sem veículo**, porque o contato é guardado antes. Quem precisa
+  do veículo passa por `comVeiculo()`, e a tela escreve `nomeDoVeiculo()`.
 - **Só `gravar_cotacao` escreve em `cotacoes`**, e só `mover_negociacao` muda a etapa.
 - **Depois de mexer em migration**, rode `npm run db:reset`, `npm run db:seed` e
   `npm run usuarios:teste`, e gere de novo o `src/servidor/banco.types.ts` com
@@ -91,8 +96,14 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 - **O visual é de papel impresso.** Recibo, conta com pontinhos, dinheiro e código de barras
   estão em `src/componentes/papel.tsx`; cores e carimbos, em `src/app/globals.css`. Número sai
   sempre com a letra de impressora, e o amarelo só marca o que foi escolhido ou pede ação.
+- **Na página do cliente nada se move na abertura.** GSAP, Lenis e `will-change` entram só com
+  `data-viva`, depois do primeiro movimento da pessoa. A pista passa pelas marcas `data-ponto`, que
+  o CSS posiciona. Mexeu ali, meça a velocidade de novo. O `e2e/pista.spec.ts` vigia.
+- **Todo botão que espera o servidor mostra a faixa correndo.** Envio usa `BotaoEnviar`, link com cara
+  de botão usa `LinkBotao`, e o resto leva `<Correndo ativa />` (`interativos.tsx`). Tela nova em
+  `app/(app)` entra em `src/lib/enderecos.ts`, senão o visitante vê 404 em vez do login.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
-  banco recém-criado.
+  banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 
 ## Convenções
 

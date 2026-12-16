@@ -198,7 +198,7 @@ function Plano({ plano: p, quero }: { plano: PlanoCotado; quero: string | null }
       {resto.length > 0 && (
         <>
           <details className="nao-imprime pt-1">
-            <summary className="font-semibold">e mais {resto.length} serviços</summary>
+            <summary className="-my-1.5 py-1.5 font-semibold">e mais {resto.length} serviços</summary>
             <ul className="mt-2">{resto.map((s) => <Servico key={s.nome} s={s} />)}</ul>
           </details>
           {/* No papel não há o que clicar: a lista sai inteira. */}
