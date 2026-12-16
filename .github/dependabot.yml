@@ -1,0 +1,21 @@
+# Atualização de dependência sem depender de alguém lembrar. Agrupada: um PR por mês de
+# cada tipo, porque PR de dependência que vira spam ninguém revisa.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels:
+      - "Melhoria"
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    labels:
+      - "Melhoria"
+    groups:
+      producao:
+        dependency-type: production
+      desenvolvimento:
+        dependency-type: development

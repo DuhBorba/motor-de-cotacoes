@@ -1,0 +1,89 @@
+# Esteira de qualidade da main.
+#
+# Três frentes: segredo no histórico, qualidade do código e o sistema inteiro rodando
+# contra um Supabase criado na hora. Nenhuma delas usa chave de produção.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    # `edited`: corrigir o título do PR roda a conferência de novo
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Segredo no HISTÓRICO do git, não só na árvore atual. Vermelho aqui significa
+  # chave a revogar e trocar: apagar o commit não basta.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # o scan precisa do histórico completo
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar xz gitleaks && sudo mv gitleaks /usr/local/bin/
+      - run: gitleaks detect --source . --redact -v # --redact nunca imprime o valor
+
+  # O merge é squash: o título do PR é o que fica no histórico.
+  titulo:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # O título viaja por env, NUNCA interpolado no shell: é texto de terceiro,
+      # e um título com $(...) executaria comando no runner.
+      - name: Padrão do título do PR
+        env:
+          MENSAGEM: ${{ github.event.pull_request.title }}
+        run: node scripts/verify-commit-msg.mjs
+
+  qualidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Nenhum segredo no JavaScript do navegador
+        run: node scripts/verificar-pacote.mjs
+      - name: Falha conhecida em dependência de produção
+        run: npm audit --omit=dev --audit-level=high
+
+  # O banco nasce do zero pelas migrations. Cobre permissões, os 10 casos e as telas.
+  sistema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:start
+      - run: npm run env:local
+      - run: npm run db:seed
+      - run: npm run usuarios:teste
+      - run: npm run test:banco
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:telas
