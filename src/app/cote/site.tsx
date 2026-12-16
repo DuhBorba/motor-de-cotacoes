@@ -95,7 +95,7 @@ export async function Site({ codigo }: { codigo: string | null }) {
         </ol>
 
         <section className="caixa relative pt-28 lg:pt-32">
-          <i data-ponto className="ponto left-[calc(100%-42px)] top-[170px] lg:left-[62%]" />
+          <i data-ponto className="ponto left-[calc(100%-42px)] top-[170px] md:left-[62%]" />
           <h2 data-imprime className="text-[30px] lg:text-[40px]">Os planos</h2>
           <p className="mt-2 max-w-[42ch] pr-20 text-[16px] text-texto lg:pr-0">
             O preço depende do valor do veículo e do estado onde ele circula. Estes são os menores da tabela de hoje.
@@ -106,16 +106,18 @@ export async function Site({ codigo }: { codigo: string | null }) {
           <i data-ponto className="ponto bottom-0 left-1/2" />
         </section>
 
-        <section className="caixa relative pb-28 pt-32 lg:pb-36 lg:pl-[calc((100%-56px)/3+56px)] lg:pt-40">
+        <section className="caixa relative gap-x-14 pb-28 pt-32 lg:grid lg:grid-cols-[1fr_2fr] lg:pb-36 lg:pt-40">
           <i data-ponto className="ponto left-[calc(100%-42px)] top-[148px] lg:left-[10%] lg:top-[250px]" />
-          <h2 data-imprime className="text-[30px] lg:text-[40px]">Antes de cotar</h2>
-          <div className="cartao relative z-5 mt-6 px-5! py-1!">
-            {DUVIDAS.map(([pergunta, resposta]) => (
-              <details key={pergunta} className="border-b border-linha py-4 last:border-0">
-                <summary className="cursor-pointer text-[16px] font-semibold">{pergunta}</summary>
-                <p className="max-w-[65ch] pt-2 text-texto">{resposta}</p>
-              </details>
-            ))}
+          <div className="lg:col-start-2">
+            <h2 data-imprime className="text-[clamp(25px,7.7vw,30px)] lg:text-[40px]">Antes de cotar</h2>
+            <div className="cartao relative z-5 mt-6 px-5! py-1!">
+              {DUVIDAS.map(([pergunta, resposta]) => (
+                <details key={pergunta} className="border-b border-linha last:border-0">
+                  <summary className="cursor-pointer py-4 text-[16px] font-semibold">{pergunta}</summary>
+                  <p className="-mt-2 max-w-[65ch] pb-4 text-texto">{resposta}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -175,7 +177,7 @@ function Plano({ p }: { p: PlanoDaVitrine }) {
             <h3 className="font-titulo text-[23px]">{p.nome}</h3>
             <p className="text-texto">{p.descricao}</p>
             <p className="mt-4 text-[13px] text-texto">A partir de</p>
-            <p className="text-texto"><Dinheiro centavos={p.desde_centavos} grande className="text-[38px] text-tinta" /> por mês</p>
+            <p className="text-texto"><Dinheiro centavos={p.desde_centavos} grande className="text-[38px] text-tinta md:max-lg:text-[31px]" /> <span className="whitespace-nowrap">por mês</span></p>
             <ul className="picote mt-4 grow pt-3">
               {p.servicos.map((s) => (
                 <li key={s} className="flex items-start gap-2.5 py-1">

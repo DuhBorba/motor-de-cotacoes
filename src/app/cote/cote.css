@@ -221,6 +221,15 @@
 }
 .atalho[data-visivel] { transform: none; visibility: visible; }
 
+/* No celular estreito, "Carro ou utilitário" quebra a linha em vez de sair cortado. */
+.via-pagina .pilula { min-width: 0; }
+.via-pagina .pilula > span {
+  padding-inline: 8px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
 /* O trilho do formulário: cada campo certo faz o veículo andar. */
 .trilho {
   position: relative;

@@ -139,7 +139,7 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
                   )}
                 </dl>
                 <details className="mb-5 mt-2">
-                  <summary className="font-medium"><Impresso>{`${p.servicos.length} serviços`}</Impresso></summary>
+                  <summary className="-my-1.5 py-1.5 font-medium"><Impresso>{`${p.servicos.length} serviços`}</Impresso></summary>
                   <ul className="mt-2 list-disc pl-5 text-texto">
                     {p.servicos.map((s) => (
                       <li key={s.nome} className="py-0.5">{s.nome}{s.detalhe && `: ${s.detalhe}`}</li>

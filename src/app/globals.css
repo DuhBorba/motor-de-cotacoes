@@ -232,6 +232,15 @@
   .elo:hover {
     text-decoration-color: currentColor;
   }
+  /* No dedo, o link curto responde numa área maior que a letra, sem mudar o desenho. */
+  @media (pointer: coarse) {
+    .elo { position: relative; }
+    .elo::after {
+      content: "";
+      position: absolute;
+      inset: -7px -6px;
+    }
+  }
 
   /* Superfícies */
   .cartao {
