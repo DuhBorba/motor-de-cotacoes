@@ -8,17 +8,19 @@ import { consultar, useOpcoesDaFipe, type PrecoDaFipe } from "@/componentes/fipe
 import { BotaoEnviar, CampoReais } from "@/componentes/interativos";
 import { Dinheiro } from "@/componentes/papel";
 import { ESTADOS, ZERO_KM, celular, soDigitos } from "@/lib/formatos";
+import { EscolhaDoTipo, escolherTipo, useTipo } from "./tipo";
+import { Veiculo } from "./veiculos";
 import { cotarPeloSite, guardarContato, type PedidoDoSite } from "./acoes";
 
 const ROTA = "/api/site/fipe";
-const TIPOS = [{ valor: "carro", nome: "Carro ou utilitário" }, { valor: "moto", nome: "Moto" }] as const;
 const DIGITADO = { marca: "", modelo: "", ano: "", valor: null as number | null };
 type Erros = Partial<Record<"marca" | "modelo" | "ano" | "valor" | "uf" | "nome" | "whatsapp" | "aceite", string>>;
 
 export function FormularioDoSite({ codigo }: { codigo: string | null }) {
   const roteador = useRouter();
   const [passo, setPasso] = useState<1 | 2>(1);
-  const [tipo, setTipo] = useState<"carro" | "moto">("carro");
+  const tipo = useTipo();
+  const [tipoVisto, setTipoVisto] = useState(tipo);
   const [marca, setMarca] = useState<Opcao | null>(null);
   const [modelo, setModelo] = useState<Opcao | null>(null);
   const [ano, setAno] = useState<Opcao | null>(null);
@@ -51,6 +53,9 @@ export function FormularioDoSite({ codigo }: { codigo: string | null }) {
     jaAbriu.current = true;
   }, [passo, recebido]);
 
+  // Entrou agora: a página mostra o veículo que já estava escolhido.
+  useEffect(() => escolherTipo(tipo), [tipo]);
+
   const cair = () => setSemFipe(true);
   const marcas = useOpcoesDaFipe(ROTA, passo === 2 && !semFipe ? { tipo } : null, cair);
   const modelos = useOpcoesDaFipe(ROTA, !semFipe && marca ? { tipo, marca: marca.codigo } : null, cair);
@@ -71,6 +76,11 @@ export function FormularioDoSite({ codigo }: { codigo: string | null }) {
     setDigitado(DIGITADO);
     limpar("marca", "modelo", "ano", "valor");
   };
+  // Trocou entre carro e moto, aqui ou na parada 2: marca e modelo não servem mais.
+  if (tipo !== tipoVisto) {
+    setTipoVisto(tipo);
+    limparVeiculo();
+  }
   const escolherAno = async (opcao: Opcao) => {
     if (!marca || !modelo) return;
     setAno(opcao);
@@ -161,13 +171,25 @@ export function FormularioDoSite({ codigo }: { codigo: string | null }) {
     "aria-invalid": erros[campo] ? (true as const) : undefined,
     "aria-describedby": erros[campo] ? `${campo}-erro` : undefined,
   });
+  // O trilho anda um pouco a cada campo certo: quatro no passo 1, e o resto no veículo.
+  const doVeiculo = semFipe
+    ? [digitado.marca.trim(), digitado.modelo.trim(), digitado.ano, digitado.valor]
+    : [marca, modelo, ano];
+  const certos = [nome.trim().length > 1, whatsapp.length > 9, uf, aceite].filter(Boolean).length;
+  const andou = (certos / 4) * 0.6 + (passo === 2 ? (doVeiculo.filter(Boolean).length / doVeiculo.length) * 0.4 : 0);
+  const trilho = (
+    <div className="trilho" aria-hidden style={{ "--andou": andou } as React.CSSProperties}>
+      <svg className="trilho-faixa"><path d="M12 13H2000" /></svg>
+      <i><svg className="trilho-faixa"><path d="M12 13H2000" /></svg><Veiculo /></i>
+    </div>
+  );
   const nomeDoVeiculo = semFipe
     ? `${digitado.marca} ${digitado.modelo}`
     : `${preco?.marca ?? marca?.nome} ${preco?.modelo ?? modelo?.nome}`;
 
   if (recebido) {
     return (
-      <div className="grid gap-4" role="status">
+      <div className="passo grid gap-4" role="status">
         <p className="miudo">Pedido recebido</p>
         <h2 ref={titulo} tabIndex={-1} className="text-[24px] outline-none">Obrigado, {nome.trim().split(" ")[0]}</h2>
         {recebido.aviso && <p className="font-medium">{recebido.aviso}</p>}
@@ -192,26 +214,17 @@ export function FormularioDoSite({ codigo }: { codigo: string | null }) {
 
   if (passo === 2) {
     return (
-      <form onSubmit={concluir} noValidate className="grid gap-4">
+      <form key="2" onSubmit={concluir} noValidate className="passo grid gap-4">
         <div>
           <p className="miudo">Passo 2 de 2</p>
+          {trilho}
           <h2 ref={titulo} tabIndex={-1} className="mt-1 text-[24px] outline-none">Qual é o veículo?</h2>
           <p className="mt-1 text-texto">
             {nome.trim().split(" ")[0]}, falta só isso para ver os preços.{" "}
             <button type="button" className="elo" onClick={() => setPasso(1)}>Corrigir meus dados</button>
           </p>
         </div>
-        <div className="grid grid-cols-[3fr_2fr] gap-2" role="radiogroup" aria-label="Tipo do veículo">
-          {TIPOS.map((t) => (
-            <label key={t.valor} className="pilula">
-              <input
-                type="radio" name="tipo" checked={tipo === t.valor}
-                onChange={() => { setTipo(t.valor); limparVeiculo(); }}
-              />
-              <span>{t.nome}</span>
-            </label>
-          ))}
-        </div>
+        <EscolhaDoTipo nome="tipo" rotulo="Tipo do veículo" />
 
         {semFipe ? (
           <>
@@ -287,9 +300,10 @@ export function FormularioDoSite({ codigo }: { codigo: string | null }) {
   }
 
   return (
-    <form onSubmit={avancar} noValidate className="grid gap-4">
+    <form key="1" onSubmit={avancar} noValidate className="grid gap-4">
       <div>
         <p className="miudo">Passo 1 de 2</p>
+        {trilho}
         <h2 ref={titulo} tabIndex={-1} className="mt-1 text-[24px] outline-none">Para quem é a cotação?</h2>
       </div>
       <Campo id="nome" rotulo="Seu nome" erro={erros.nome}>

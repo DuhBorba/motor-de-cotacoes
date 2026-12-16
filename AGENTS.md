@@ -96,6 +96,9 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 - **O visual é de papel impresso.** Recibo, conta com pontinhos, dinheiro e código de barras
   estão em `src/componentes/papel.tsx`; cores e carimbos, em `src/app/globals.css`. Número sai
   sempre com a letra de impressora, e o amarelo só marca o que foi escolhido ou pede ação.
+- **Na página do cliente nada se move na abertura.** GSAP, Lenis e `will-change` entram só com
+  `data-viva`, depois do primeiro movimento da pessoa. A pista passa pelas marcas `data-ponto`, que
+  o CSS posiciona. Mexeu ali, meça a velocidade de novo. O `e2e/pista.spec.ts` vigia.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
   banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 

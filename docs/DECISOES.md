@@ -52,6 +52,13 @@ que aceita ser chamado, e a data desse aceite fica gravada.
 **Veículo escrito pelo cliente não mostra preço.** O valor precisa vir da FIPE. Se ela estiver fora
 do ar, o pedido chega ao vendedor com o aviso para conferir.
 
+**A página do cliente é uma estrada.** A faixa do logo vira uma pista que atravessa a página. O
+veículo anda nela com a rolagem, cada etapa é impressa quando ele passa, e ele estaciona no fim.
+Quem escolhe moto vê uma moto. Quem pediu menos movimento no aparelho vê tudo pronto e parado.
+
+**Só a página do cliente aparece no Google.** Login, propostas e links pessoais dos vendedores pedem
+para ficar fora da busca.
+
 **Tela de Conferência.** Depois de mudar um preço, o administrador vê na hora se os 10 casos
 conhecidos continuam batendo.
 
@@ -72,6 +79,12 @@ pública, vai para o navegador, e a página não consegue ler o cookie da sessã
 **A página pública tem limites próprios.** São 10 contatos e 10 cotações por hora para cada visitante, e
 300 de cada por dia no total. Das 500 consultas diárias da FIPE, o site usa no máximo 300, e o resto fica para a
 equipe.
+
+**A animação só chega depois do primeiro movimento.** GSAP e Lenis são baixados quando a pessoa rola,
+toca ou mexe o mouse, e nada se move antes disso. Um veículo entrando na pista durante a abertura
+ocupava a placa de vídeo, e a nota de velocidade no celular (Lighthouse) caía de 99 para 72. Do jeito
+atual, medida no computador de desenvolvimento, ela fica entre 92 e 100 no celular, conforme a carga da
+máquina, e em 100 no computador.
 
 ## O que ficou de fora
 

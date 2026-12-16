@@ -392,24 +392,6 @@
       var(--color-tinta);
   }
 
-  /* A mesma pista, agora em pé: o caminho do cliente na página de cotação. */
-  .estrada {
-    position: relative;
-    display: grid;
-    gap: 28px;
-    padding: 6px 0 6px 44px;
-  }
-  .estrada::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 6px;
-    width: 18px;
-    border-radius: 9px;
-    background: linear-gradient(transparent 20%, var(--color-faixa) 0 80%, transparent 0) 50% 0 /
-        6px 40px no-repeat round,
-      var(--color-tinta);
-  }
-
   .aviso {
     display: flex;
     gap: 10px;

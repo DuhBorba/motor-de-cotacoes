@@ -93,9 +93,11 @@ test("sem link pessoal, a moto também sai com preço", async ({ page }) => {
   const p = await comoCliente(page, 1280);
   // Pela página principal, sem o /cote no endereço.
   await p.goto("/");
+  await p.getByRole("radiogroup", { name: "Veículo na pista" }).getByRole("radio", { name: "Moto" }).check();
   await identificar(p, unico("Cliente da Moto"));
   expect(new URL(p.url()).pathname).toBe("/");
-  await p.getByRole("radio", { name: "Moto" }).click();
+  // A moto foi escolhida na pista, no meio da página: o formulário já chega com ela marcada.
+  await expect(p.getByRole("radiogroup", { name: "Tipo do veículo" }).getByRole("radio", { name: "Moto" })).toBeChecked();
   await escolherVeiculo(p, ["HONDA", "BIZ 125/125i Flex", "2022 Flex"]);
   await p.getByRole("button", { name: "Ver os meus preços" }).click();
   await expect(p.getByRole("region", { name: "Plano Motocicleta" })).toBeVisible();

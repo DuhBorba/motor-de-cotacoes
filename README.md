@@ -57,7 +57,8 @@ da porta 3000 antes do `test:telas`: ele abre o próprio, com uma FIPE de mentir
 | `supabase/migrations` | tabelas, permissões e funções do banco |
 | `testes` e `e2e` | testes de banco e de navegador |
 
-Feito com Next.js, TypeScript, Tailwind e Supabase (Postgres e login).
+Feito com Next.js, TypeScript, Tailwind e Supabase (Postgres e login). A página do cliente usa GSAP e
+Lenis na animação.
 
 Três escolhas sustentam o resto:
 
