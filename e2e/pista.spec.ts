@@ -54,8 +54,18 @@ test("trocar para moto no meio da página troca quem está na pista", async ({ p
   await expect(page.locator(".na-pista .so-carro").last()).toBeHidden();
 });
 
-test("quem pediu menos movimento vê tudo pronto, sem baixar a animação", async ({ browser }) => {
-  const p = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+test("com os efeitos do Windows desligados, o veículo desce a estrada do mesmo jeito", async ({ browser }) => {
+  const p = await (await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1920, height: 950 } })).newPage();
+  await abrirAndando(p);
+  for (const titulo of ["Deixe o seu contato", "Veja o preço na hora", "Os planos", "Antes de cotar"]) {
+    await rolarAte(p, titulo);
+    await expect.poll(() => alturaDoVeiculo(p), titulo).toBeCloseTo(0.52, 1);
+  }
+  await expect(p.locator(".papelzinho").first()).toHaveCSS("transition-property", "clip-path");
+});
+
+test("na economia de dados a página vem pronta, sem baixar a animação", async ({ page: p }) => {
+  await p.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
   const baixados = scripts(p);
   await p.goto("/", { waitUntil: "networkidle" });
   const naAbertura = baixados.length;

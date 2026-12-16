@@ -27,8 +27,9 @@ function tracar(mapa: HTMLElement): string {
 
 /**
  * A pista que atravessa a página e o veículo que anda nela. O desenho é leve e entra junto com
- * a página. GSAP e Lenis só baixam no primeiro movimento da pessoa, e nunca para quem pediu
- * menos movimento ou economia de dados.
+ * a página. GSAP e Lenis só baixam no primeiro movimento da pessoa, e nunca na economia de dados.
+ * A preferência por menos movimento não vale aqui, por decisão do dono: o Windows com os efeitos
+ * desligados deixava o veículo parado, e ele só anda quando a pessoa rola.
  */
 export function Via() {
   const pista = useRef<SVGSVGElement>(null);
@@ -53,7 +54,6 @@ export function Via() {
     tamanho.observe(mapa);
 
     const economia = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches || economia;
     const sinais = ["scroll", "wheel", "touchstart", "pointermove", "keydown"] as const;
     const esquecer = () => sinais.forEach((s) => removeEventListener(s, ligar));
     async function ligar() {
@@ -61,7 +61,7 @@ export function Via() {
       const { animar } = await import("./animar");
       if (!saiu && mapa && carro.current) animacao = animar(mapa, carro.current, tracos[0]);
     }
-    if (!quieto) {
+    if (!economia) {
       sinais.forEach((s) => addEventListener(s, ligar, { passive: true }));
       // Recarregou no meio da página: já entra andando.
       if (scrollY > 0) void ligar();

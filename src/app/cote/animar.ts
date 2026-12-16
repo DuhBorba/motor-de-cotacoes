@@ -48,7 +48,7 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
 
   // No toque a rolagem do aparelho já é suave, então o Lenis fica só para a roda do mouse.
   const lenis = comMouse
-    ? new Lenis({ anchors: true, lerp: 0.11, prevent: (no) => no.role === "listbox" })
+    ? new Lenis({ anchors: true, lerp: 0.11, respectReducedMotion: false, prevent: (no) => no.role === "listbox" })
     : null;
   const passo = (t: number) => lenis?.raf(t * 1000);
   if (lenis) {

@@ -560,10 +560,11 @@
 
 }
 
+/* A página do cliente fica de fora: nela o movimento é a própria rolagem da pessoa. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not(.via-pagina, .via-pagina *),
+  *:not(.via-pagina, .via-pagina *)::before,
+  *:not(.via-pagina, .via-pagina *)::after {
     transition: none !important;
     animation: none !important;
   }

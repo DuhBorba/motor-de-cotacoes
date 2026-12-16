@@ -1,6 +1,6 @@
 /*
  * A página do cliente. A pista atravessa tudo, o veículo anda nela, e o que ele passa é
- * impresso. Sem JavaScript, ou com menos movimento, tudo já está à vista e no lugar.
+ * impresso. Sem JavaScript, ou na economia de dados, tudo já está à vista e no lugar.
  */
 .via-pagina {
   --largura-da-pista: 40px;
