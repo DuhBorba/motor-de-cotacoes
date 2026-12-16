@@ -104,7 +104,7 @@
 .na-pista .lanterna { transition: fill 0.2s; }
 .na-pista[data-re] .lanterna { fill: #fff; }
 
-/* As paradas: o papel é impresso quando o veículo passa. */
+/* As paradas: o papel é impresso quando entra na tela, pouco antes de o veículo chegar. */
 .parada {
   position: relative;
   z-index: 3;

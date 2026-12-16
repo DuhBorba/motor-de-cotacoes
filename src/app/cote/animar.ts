@@ -5,6 +5,7 @@ import Lenis from "lenis";
 /** Um ponto da pista: onde fica, para onde aponta e em que rolagem o veículo passa por ele. */
 type Trecho = { x: number; y: number; angulo: number; rolagem: number };
 const PASSO = 8;
+const ENTRADA = 0.92; // altura da tela em que o papel começa a ser impresso
 const PARTIDA = 0.14; // a mesma fração da largura que está em `.na-pista`, no CSS
 
 /**
@@ -60,9 +61,12 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
   let trechos = medir(mapa, pista);
   const paradas = Array.from(mapa.querySelectorAll<HTMLElement>("[data-parada]"));
   let chegada: number[] = [];
+  // O papel sai assim que entra na tela, antes de o veículo chegar. Só a vaga espera por ele.
   const marcarParadas = () => {
     const topo = mapa.getBoundingClientRect().top;
     chegada = paradas.map((p) => {
+      const papel = p.querySelector(".papelzinho");
+      if (papel) return papel.getBoundingClientRect().top + scrollY - innerHeight * ENTRADA;
       const y = p.getBoundingClientRect().top - topo + Number(p.dataset.parada);
       return (trechos.find((t) => t.y >= y) ?? trechos[trechos.length - 1]).rolagem;
     });
@@ -71,6 +75,7 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
 
   const onde = { rolagem: scrollY };
   let ultima = onde.rolagem;
+  let alvo = onde.rolagem;
   const colocar = () => {
     const r = onde.rolagem;
     let [a, b] = [0, trechos.length - 1];
@@ -87,12 +92,18 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
       carro.toggleAttribute("data-re", r < ultima);
       ultima = r;
     }
-    paradas.forEach((parada, i) => parada.toggleAttribute("data-passou", r >= chegada[i] - 1));
+    paradas.forEach((parada, i) => {
+      const ate = parada.classList.contains("parada") ? alvo : r;
+      parada.toggleAttribute("data-passou", ate >= chegada[i] - 1);
+    });
   };
   const ir = gsap.quickTo(onde, "rolagem", { duration: 0.55, ease: "power3", onUpdate: colocar });
   // Direto do navegador: quando a página muda de altura, o ScrollTrigger mede tudo de novo a
   // partir do zero e avisa essa rolagem falsa, que mandava o veículo de volta para a largada.
-  const seguir = () => ir(scrollY);
+  const seguir = () => {
+    alvo = scrollY;
+    ir(alvo);
+  };
   addEventListener("scroll", seguir, { passive: true });
 
   const contexto = gsap.context(() => {
@@ -102,7 +113,7 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
         yPercent: 0, ease: "steps(22)",
         scrollTrigger: {
           trigger: recibo.parentElement, scrub: 0.4,
-          start: () => `top ${innerWidth < 768 ? 88 : 84 - i * 7}%`, end: "+=420",
+          start: () => `top ${innerWidth < 768 ? 98 : 98 - i * 4}%`, end: "+=340",
         },
       });
     });
@@ -112,7 +123,7 @@ export function animar(mapa: HTMLElement, carro: HTMLElement, pista: SVGPathElem
       if (titulo.getBoundingClientRect().top < innerHeight) return;
       gsap.from(titulo, {
         clipPath: "inset(-10% 100% -10% 0)", duration: 0.9, ease: "steps(20)",
-        scrollTrigger: { trigger: titulo, start: "top 86%", once: true },
+        scrollTrigger: { trigger: titulo, start: "top 96%", once: true },
       });
     });
 

@@ -46,6 +46,16 @@ test("o veículo acompanha a rolagem e não volta para a largada quando a págin
   expect(await alturaDoVeiculo(page)).toBeCloseTo(0.52, 1);
 });
 
+test("cada papel já está na tela quando o veículo chega", async ({ page }) => {
+  await abrirAndando(page);
+  for (const papel of await page.locator(".papelzinho").all()) {
+    // Papel na parte de baixo da tela, com o veículo ainda no meio dela.
+    await papel.evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - innerHeight * 0.8));
+    await expect(papel).toHaveCSS("clip-path", "inset(-20px)");
+    expect(await alturaDoVeiculo(page)).toBeLessThan(0.75);
+  }
+});
+
 test("trocar para moto no meio da página troca quem está na pista", async ({ page }) => {
   await page.goto("/");
   await rolarAte(page, "Escolha o veículo");

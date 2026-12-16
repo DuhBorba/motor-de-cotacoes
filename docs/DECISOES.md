@@ -53,7 +53,7 @@ que aceita ser chamado, e a data desse aceite fica gravada.
 do ar, o pedido chega ao vendedor com o aviso para conferir.
 
 **A página do cliente é uma estrada.** A faixa do logo vira uma pista que atravessa a página. O
-veículo anda nela com a rolagem, cada etapa é impressa quando ele passa, e ele estaciona no fim.
+veículo anda nela com a rolagem, cada etapa é impressa pouco antes de ele chegar, e ele estaciona no fim.
 Quem escolhe moto vê uma moto. Ela anima mesmo com os efeitos de animação do aparelho desligados,
 porque o veículo só anda quando a pessoa rola. Na economia de dados, tudo aparece pronto e parado.
 

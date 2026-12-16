@@ -155,7 +155,7 @@ function Parada({ n, nome, texto, balao, children }: {
   n: number; nome: string; texto: string; balao?: boolean; children: ReactNode;
 }) {
   return (
-    <li className="parada" data-parada="90">
+    <li className="parada" data-parada>
       <i data-ponto className="ponto" />
       <span className="numero-da-parada numeros" aria-hidden>{n}</span>
       <h3 className="font-titulo text-[23px] leading-tight lg:text-[30px]">{nome}</h3>
