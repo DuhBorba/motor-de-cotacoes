@@ -1,0 +1,49 @@
+{
+  "name": "motor-de-cotacoes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run src",
+    "test:banco": "vitest run testes",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:seed": "node --env-file=.env.local scripts/importar-catalogo.mts",
+    "env:local": "node scripts/env-local.mjs",
+    "usuarios:teste": "node --env-file=.env.local scripts/usuarios-teste.mts",
+    "test:telas": "playwright test"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "lucide-react": "^1.92.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/turbopack": "^4.3.3",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.1",
+    "pg": "^8.23.1",
+    "supabase": "^3.6.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

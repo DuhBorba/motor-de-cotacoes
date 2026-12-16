@@ -1,0 +1,385 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import type { Resposta } from "@/servidor/banco";
+import { ESTADOS, ZERO_KM, celular, reais, soDigitos } from "@/lib/formatos";
+import {
+  DadosDaNegociacao, errosDoFormulario, type ErrosDaNegociacao,
+} from "@/lib/negociacao";
+import { normalizar, type TipoVeiculo } from "@/motor";
+import { Aviso, Campo } from "./basicos";
+import { Combo, type Opcao } from "./combo";
+import { BotaoEnviar, CampoReais } from "./interativos";
+
+type Valores = Omit<DadosDaNegociacao, "ano_modelo" | "valor_fipe_centavos" | "tipo"> & {
+  tipo: TipoVeiculo;
+  ano_modelo: number | null;
+  valor_fipe_centavos: number | null;
+};
+const VAZIO: Valores = {
+  cliente_nome: "", cliente_celular: "", cliente_email: "", placa: "", tipo: "carro",
+  marca: "", modelo: "", ano_modelo: null, valor_fipe_centavos: null, uf: "",
+};
+const TIPOS: { valor: TipoVeiculo; nome: string }[] = [
+  { valor: "carro", nome: "Carro ou utilitário" },
+  { valor: "moto", nome: "Moto" },
+  { valor: "caminhao", nome: "Caminhão" },
+];
+
+async function consultar<T>(rota: string, filtros: Record<string, string>): Promise<T | null> {
+  try {
+    const r = await fetch(`${rota}?${new URLSearchParams(filtros)}`);
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Busca uma lista da FIPE quando os filtros mudam. `null` nos filtros = não busca. */
+function useOpcoesDaFipe(filtros: Record<string, string> | null, aoFalhar: () => void) {
+  const chave = filtros ? JSON.stringify(filtros) : null;
+  const [lido, setLido] = useState<{ chave: string; opcoes: Opcao[] } | null>(null);
+  useEffect(() => {
+    if (!chave) return;
+    let atual = true;
+    consultar<{ opcoes: Opcao[] }>("/api/fipe", JSON.parse(chave)).then((r) => {
+      if (!atual) return;
+      if (r) setLido({ chave, opcoes: r.opcoes });
+      else aoFalhar();
+    });
+    return () => {
+      atual = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  const pronto = lido !== null && lido.chave === chave;
+  return { opcoes: pronto ? lido.opcoes : [], carregando: chave !== null && !pronto };
+}
+
+export function FormularioDaNegociacao({
+  inicial, aoSalvar, botao,
+}: {
+  inicial?: Valores;
+  aoSalvar: (dados: unknown) => Promise<Resposta<{ id: string }>>;
+  botao: string;
+}) {
+  const roteador = useRouter();
+  const [v, setV] = useState<Valores>(inicial ?? VAZIO);
+  const [erros, setErros] = useState<ErrosDaNegociacao>({});
+  const [falha, setFalha] = useState<string | null>(null);
+  const [salvando, salvar] = useTransition();
+  // Na edição o veículo já existe: abre no modo digitado, com os dados na mão.
+  const [manual, setManual] = useState(Boolean(inicial));
+  const [fipeCaiu, setFipeCaiu] = useState(false);
+  const [marca, setMarca] = useState<Opcao | null>(null);
+  const [modelo, setModelo] = useState<Opcao | null>(null);
+  const [ano, setAno] = useState<Opcao | null>(null);
+  const [referencia, setReferencia] = useState<string | null>(null);
+  const [sugestoes, setSugestoes] = useState<{ marcas: string[]; modelos: string[] }>({
+    marcas: [], modelos: [],
+  });
+
+  const mudar = (parte: Partial<Valores>) => {
+    setV((antes) => ({ ...antes, ...parte }));
+    setErros((antes) => {
+      const depois = { ...antes };
+      for (const campo of Object.keys(parte)) delete depois[campo as keyof ErrosDaNegociacao];
+      return depois;
+    });
+  };
+  const semFipe = () => {
+    setFipeCaiu(true);
+    setManual(true);
+  };
+
+  const naFipe = !manual;
+  const marcas = useOpcoesDaFipe(naFipe ? { tipo: v.tipo } : null, semFipe);
+  const modelos = useOpcoesDaFipe(
+    naFipe && marca ? { tipo: v.tipo, marca: marca.codigo } : null, semFipe,
+  );
+  const anos = useOpcoesDaFipe(
+    naFipe && marca && modelo
+      ? { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo }
+      : null,
+    semFipe,
+  );
+
+  // Sugestões da nossa lista para quem digita à mão.
+  const buscaModelos = manual && v.tipo !== "caminhao" ? v.marca.trim() : "";
+  useEffect(() => {
+    if (!manual || v.tipo === "caminhao") return;
+    const espera = setTimeout(async () => {
+      const [m, d] = await Promise.all([
+        consultar<{ opcoes: string[] }>("/api/veiculos", { tipo: v.tipo }),
+        buscaModelos
+          ? consultar<{ opcoes: string[] }>("/api/veiculos", { tipo: v.tipo, marca: buscaModelos })
+          : null,
+      ]);
+      setSugestoes({ marcas: m?.opcoes ?? [], modelos: d?.opcoes ?? [] });
+    }, 300);
+    return () => clearTimeout(espera);
+  }, [manual, v.tipo, buscaModelos]);
+
+  // A regra compara o nome exato da FIPE: quem digita "Chevrolet" precisa saber que lá é
+  // "GM - Chevrolet", senão o carro sai como sem cobertura.
+  const digitada = normalizar(v.marca);
+  const parecidas =
+    manual && v.tipo !== "caminhao" && digitada.length > 2 &&
+    !sugestoes.marcas.some((m) => normalizar(m) === digitada)
+      ? sugestoes.marcas.filter((m) => normalizar(m).includes(digitada)).slice(0, 3)
+      : [];
+
+  const limparVeiculo = { marca: "", modelo: "", ano_modelo: null, valor_fipe_centavos: null };
+  const escolherAno = async (opcao: Opcao) => {
+    if (!marca || !modelo) return;
+    setAno(opcao);
+    const anoLido = Number(opcao.codigo.split("-")[0]);
+    mudar({ ano_modelo: anoLido, valor_fipe_centavos: null });
+    const r = await consultar<{
+      preco: { marca: string; modelo: string; ano: number; valor_fipe_centavos: number; referencia: string };
+    }>("/api/fipe", { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo, ano: opcao.codigo });
+    if (!r) return semFipe();
+    mudar({
+      marca: r.preco.marca, modelo: r.preco.modelo, ano_modelo: r.preco.ano,
+      valor_fipe_centavos: r.preco.valor_fipe_centavos,
+    });
+    setReferencia(r.preco.referencia);
+  };
+
+  const estados = useMemo(
+    () => Object.entries(ESTADOS).sort((a, b) => a[1].localeCompare(b[1], "pt-BR")),
+    [],
+  );
+
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFalha(null);
+    const lido = DadosDaNegociacao.safeParse(v);
+    if (!lido.success) {
+      const novos = errosDoFormulario(lido.error);
+      setErros(novos);
+      const primeiro = Object.keys(novos)[0];
+      requestAnimationFrame(() => document.getElementById(primeiro)?.focus());
+      return;
+    }
+    salvar(async () => {
+      const r = await aoSalvar(v);
+      if (!r.ok) return setFalha(r.erro);
+      roteador.push(inicial ? `/negociacoes/${r.id}` : `/negociacoes/${r.id}/cotar`);
+    });
+  };
+
+  const entrada = (campo: keyof Valores) => ({
+    id: campo,
+    className: "entrada",
+    "aria-invalid": erros[campo] ? (true as const) : undefined,
+    "aria-describedby": erros[campo] ? `${campo}-erro` : undefined,
+  });
+
+  return (
+    <form onSubmit={enviar} noValidate className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <fieldset className="cartao grid gap-4">
+        <legend className="sr-only">Cliente</legend>
+        <h2 aria-hidden>Cliente</h2>
+        <Campo id="cliente_nome" rotulo="Nome" erro={erros.cliente_nome}>
+          <input
+            {...entrada("cliente_nome")} autoComplete="off" autoFocus={!inicial} maxLength={120}
+            value={v.cliente_nome} onChange={(e) => mudar({ cliente_nome: e.target.value })}
+          />
+        </Campo>
+        <Campo id="cliente_celular" rotulo="Celular com WhatsApp" erro={erros.cliente_celular}>
+          <input
+            {...entrada("cliente_celular")} type="tel" inputMode="numeric" autoComplete="off"
+            placeholder="(11) 99999-9999" value={celular(v.cliente_celular)}
+            onChange={(e) => mudar({ cliente_celular: soDigitos(e.target.value).slice(0, 11) })}
+          />
+        </Campo>
+        <Campo id="cliente_email" rotulo="E-mail (opcional)" erro={erros.cliente_email}>
+          <input
+            {...entrada("cliente_email")} type="email" autoComplete="off"
+            value={v.cliente_email} onChange={(e) => mudar({ cliente_email: e.target.value.trim() })}
+          />
+        </Campo>
+      </fieldset>
+
+      <fieldset className="cartao grid gap-4">
+        <legend className="sr-only">Veículo</legend>
+        <h2 aria-hidden>Veículo</h2>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo do veículo">
+          {TIPOS.map((t) => (
+            <label key={t.valor} className="pilula">
+              <input
+                type="radio" name="tipo" checked={v.tipo === t.valor}
+                onChange={() => {
+                  mudar({ tipo: t.valor, ...limparVeiculo });
+                  setMarca(null);
+                  setModelo(null);
+                  setAno(null);
+                }}
+              />
+              <span>{t.nome}</span>
+            </label>
+          ))}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo id="uf" rotulo="Estado onde circula" erro={erros.uf}>
+            <select {...entrada("uf")} value={v.uf} onChange={(e) => mudar({ uf: e.target.value })}>
+              <option value="">Escolha</option>
+              {estados.map(([sigla, nome]) => <option key={sigla} value={sigla}>{nome}</option>)}
+            </select>
+          </Campo>
+          <Campo id="placa" rotulo="Placa (opcional)" erro={erros.placa}>
+            <input
+              {...entrada("placa")} autoComplete="off" maxLength={8} placeholder="ABC1D23"
+              value={v.placa} onChange={(e) => mudar({ placa: e.target.value.toUpperCase() })}
+            />
+          </Campo>
+        </div>
+
+        {fipeCaiu && (
+          <Aviso>
+            A FIPE não respondeu agora. Digite o veículo e o valor à mão, ou{" "}
+            <button
+              type="button" className="elo"
+              onClick={() => {
+                setFipeCaiu(false);
+                setManual(false);
+                setMarca(null);
+                setModelo(null);
+                setAno(null);
+                mudar(limparVeiculo);
+              }}
+            >
+              tente a FIPE de novo
+            </button>.
+          </Aviso>
+        )}
+
+        {manual ? (
+          <>
+            <Campo id="marca" rotulo="Marca" erro={erros.marca}>
+              <input
+                {...entrada("marca")} list="lista-marcas" autoComplete="off" maxLength={80}
+                value={v.marca} onChange={(e) => mudar({ marca: e.target.value })}
+              />
+              <datalist id="lista-marcas">
+                {v.tipo !== "caminhao" && sugestoes.marcas.map((m) => <option key={m} value={m} />)}
+              </datalist>
+              {parecidas.length > 0 && (
+                <p className="dica mt-1.5" role="status">
+                  Na FIPE o nome é{" "}
+                  {parecidas.map((m, i) => (
+                    <span key={m}>
+                      {i > 0 && " ou "}
+                      <button type="button" className="elo" onClick={() => mudar({ marca: m })}>{m}</button>
+                    </span>
+                  ))}
+                  .
+                </p>
+              )}
+            </Campo>
+            <Campo
+              id="modelo" rotulo="Modelo" erro={erros.modelo}
+              dica="Escreva como aparece na tabela FIPE: é o nome que define a categoria."
+            >
+              <input
+                {...entrada("modelo")} list="lista-modelos" autoComplete="off" maxLength={160}
+                value={v.modelo} onChange={(e) => mudar({ modelo: e.target.value })}
+              />
+              <datalist id="lista-modelos">
+                {v.tipo !== "caminhao" && sugestoes.modelos.map((m) => <option key={m} value={m} />)}
+              </datalist>
+            </Campo>
+          </>
+        ) : (
+          <>
+            <Campo id="marca" rotulo="Marca" erro={erros.marca}>
+              <Combo
+                id="marca" opcoes={marcas.opcoes} carregando={marcas.carregando} escolhida={marca}
+                placeholder="Escreva para buscar"
+                aoEscolher={(o) => {
+                  setMarca(o);
+                  setModelo(null);
+                  setAno(null);
+                  mudar({ ...limparVeiculo, marca: o.nome });
+                }}
+              />
+            </Campo>
+            <Campo id="modelo" rotulo="Modelo" erro={erros.modelo}>
+              <Combo
+                id="modelo" opcoes={modelos.opcoes} carregando={modelos.carregando} escolhida={modelo}
+                desabilitado={!marca} placeholder={marca ? "Escreva para buscar" : "Escolha a marca primeiro"}
+                aoEscolher={(o) => {
+                  setModelo(o);
+                  setAno(null);
+                  mudar({ modelo: o.nome, ano_modelo: null, valor_fipe_centavos: null });
+                }}
+              />
+            </Campo>
+          </>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo id="ano_modelo" rotulo="Ano do modelo" erro={erros.ano_modelo}>
+            {manual ? (
+              <input
+                {...entrada("ano_modelo")} inputMode="numeric" autoComplete="off" placeholder="2022"
+                value={v.ano_modelo === null ? "" : v.ano_modelo === ZERO_KM ? "0" : String(v.ano_modelo)}
+                onChange={(e) => {
+                  const d = soDigitos(e.target.value).slice(0, 4);
+                  mudar({ ano_modelo: d === "" ? null : d === "0" ? ZERO_KM : Number(d) });
+                }}
+              />
+            ) : (
+              <Combo
+                id="ano_modelo" opcoes={anos.opcoes} carregando={anos.carregando} escolhida={ano}
+                desabilitado={!modelo} placeholder={modelo ? "Escolha" : "Escolha o modelo"}
+                aoEscolher={escolherAno}
+              />
+            )}
+          </Campo>
+          <Campo
+            id="valor_fipe_centavos" rotulo="Valor FIPE" erro={erros.valor_fipe_centavos}
+            dica={
+              referencia && !manual
+                ? `Tabela de ${referencia}. Dá para corrigir.`
+                : v.valor_fipe_centavos ? reais(v.valor_fipe_centavos) : undefined
+            }
+          >
+            <CampoReais
+              id="valor_fipe_centavos" valor={v.valor_fipe_centavos}
+              placeholder={ano && v.valor_fipe_centavos === null && !manual ? "Buscando..." : "0,00"}
+              aoMudar={(valor_fipe_centavos) => mudar({ valor_fipe_centavos })}
+            />
+          </Campo>
+        </div>
+
+        {!fipeCaiu && (
+          <button
+            type="button" className="elo justify-self-start text-sm"
+            onClick={() => {
+              setManual(!manual);
+              setMarca(null);
+              setModelo(null);
+              setAno(null);
+              setReferencia(null);
+              if (manual) mudar(limparVeiculo);
+            }}
+          >
+            {manual ? "Buscar na tabela FIPE" : "Digitar o veículo à mão"}
+          </button>
+        )}
+      </fieldset>
+
+      <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-2">
+        {falha && <div className="grow basis-72"><Aviso tipo="perigo">{falha}</Aviso></div>}
+        <button type="button" className="botao botao--claro" onClick={() => roteador.back()}>
+          Cancelar
+        </button>
+        <BotaoEnviar enviando={salvando}>{botao}</BotaoEnviar>
+      </div>
+    </form>
+  );
+}

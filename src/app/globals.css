@@ -1,0 +1,616 @@
+@import "tailwindcss";
+
+/*
+ * Identidade da Via: papel, tinta e número de impressora. O amarelo é a faixa da pista e só
+ * aparece no que foi escolhido ou pede ação. Cor, raio e sombra saem daqui. Tela nenhuma
+ * escreve cor na mão.
+ */
+@theme {
+  --font-sans: var(--letra-texto), system-ui, "Segoe UI", sans-serif;
+  --font-titulo: var(--letra-titulo), system-ui, sans-serif;
+  --font-mono: var(--letra-numero), ui-monospace, monospace;
+
+  --color-tinta: #1d1c1a;
+  --color-texto: #55534e;
+  --color-fraco: #6b6862;
+  --color-faixa: #ffcf33;
+  --color-faixa-clara: #fff3c4;
+  --color-chao: #f4f2ee;
+  --color-papel: #fdfcfa;
+  --color-fundo: #eceae4;
+  --color-linha: #dedbd4;
+  --color-linha-forte: #b9b6ae;
+  --color-contorno: #8f8b82;
+  --color-atencao: #8a5a10;
+  --color-atencao-claro: #fbf0d9;
+  --color-perigo: #a13232;
+  --color-perigo-claro: #f8e8e6;
+  --color-certo: #2f5f42;
+  --color-certo-claro: #e6efe8;
+
+  --radius-campo: 12px;
+  --radius-cartao: 16px;
+  --radius-grande: 20px;
+
+  --shadow-cartao: 0 2px 14px -8px rgb(29 28 26 / 0.3);
+  --shadow-menu: 0 12px 28px rgb(29 28 26 / 0.2);
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+  /* Coluna única nunca cresce além da tela por causa de uma tabela larga dentro dela. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-chao) radial-gradient(rgb(29 28 26 / 0.07) 1px, transparent 1.4px) 0 0 /
+      22px 22px;
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-titulo);
+  }
+  h1 {
+    font-size: 27px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 17px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+  button:not(:disabled),
+  summary,
+  select,
+  label:has(input[type="checkbox"], input[type="radio"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-tinta);
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  ::placeholder {
+    color: #8a8781;
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* Campos */
+  .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .campo > label,
+  .rotulo {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .entrada {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    font: inherit;
+    /* 16px: abaixo disso o iPhone dá zoom ao focar. */
+    font-size: 16px;
+    color: var(--color-tinta);
+    background: var(--color-papel);
+    border: 1px solid var(--color-contorno);
+    border-radius: var(--radius-campo);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .entrada--baixa {
+    min-height: 38px;
+    padding: 6px 10px;
+    font-size: 15px;
+  }
+  .entrada:focus {
+    outline: 0;
+    border-color: var(--color-tinta);
+    box-shadow: 0 0 0 3px rgb(29 28 26 / 0.14);
+  }
+  .entrada:disabled {
+    background: var(--color-chao);
+    color: var(--color-fraco);
+  }
+  .entrada[aria-invalid="true"] {
+    border-color: var(--color-perigo);
+  }
+  select.entrada {
+    appearance: none;
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355534e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 13px center;
+    background-repeat: no-repeat;
+  }
+  .dica {
+    font-size: 13px;
+    color: var(--color-fraco);
+  }
+  .erro-campo {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-perigo);
+  }
+
+  /* Botões. A ação principal é tinta cheia. */
+  .botao {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-tinta);
+    border-radius: var(--radius-campo);
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.2;
+    text-align: center;
+    background: var(--color-tinta);
+    color: var(--color-papel);
+    transition: background-color 0.12s, border-color 0.12s;
+  }
+  .botao:hover:not(:disabled) {
+    background: #3a3835;
+  }
+  .botao:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .botao[aria-busy="true"] {
+    cursor: progress;
+  }
+  .botao--claro,
+  .botao--perigo {
+    border-color: var(--color-contorno);
+    background: var(--color-papel);
+    color: var(--color-tinta);
+  }
+  .botao--claro:hover:not(:disabled) {
+    background: var(--color-fundo);
+  }
+  .botao--perigo {
+    color: var(--color-perigo);
+  }
+  .botao--perigo:hover:not(:disabled) {
+    background: var(--color-perigo-claro);
+    border-color: var(--color-perigo);
+  }
+  .botao--baixo {
+    min-height: 36px;
+    padding: 5px 13px;
+    font-size: 14px;
+  }
+  .botao-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-campo);
+    color: var(--color-texto);
+  }
+  .botao-icone:hover:not(:disabled) {
+    background: var(--color-fundo);
+  }
+  .botao-icone:disabled {
+    opacity: 0.35;
+  }
+  .elo {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-linha-forte);
+    text-underline-offset: 3px;
+  }
+  .elo:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Superfícies */
+  .cartao {
+    background: var(--color-papel);
+    border: 1px solid var(--color-linha);
+    border-radius: var(--radius-cartao);
+    padding: 20px 22px;
+  }
+  /* Carimbo de situação */
+  .etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border: 1.5px solid currentColor;
+    border-radius: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-texto);
+  }
+  .etiqueta--atencao {
+    color: var(--color-atencao);
+  }
+  .etiqueta--certo {
+    color: var(--color-certo);
+  }
+  .etiqueta--perigo {
+    color: var(--color-perigo);
+  }
+  .etiqueta--faixa {
+    border-color: var(--color-faixa);
+    background: var(--color-faixa);
+    color: var(--color-tinta);
+  }
+  .miudo {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-fraco);
+  }
+
+  /* Número é sempre de impressora. No dinheiro, o "R$" e os centavos saem menores. */
+  .numeros,
+  .dinheiro {
+    font-family: var(--font-mono);
+    letter-spacing: -0.03em;
+  }
+  .dinheiro {
+    flex: none;
+    white-space: nowrap;
+  }
+  .dinheiro > small {
+    font-size: 1em;
+  }
+  .dinheiro > small:first-of-type {
+    font-size: 0.88em;
+    font-weight: 400;
+  }
+  .dinheiro--grande {
+    font-weight: 700;
+    line-height: 1;
+  }
+  .dinheiro--grande > small:first-of-type {
+    font-size: 0.5em;
+  }
+  .dinheiro--grande > small:last-of-type {
+    font-size: 0.7em;
+  }
+
+  /* Linha de conta: nome, pontinhos, valor. O valor fica inteiro; o nome quebra se precisar. */
+  .conta > div,
+  span.conta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding-block: 5px;
+  }
+  .conta dt,
+  .fio {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: min-content;
+    overflow: hidden;
+  }
+  .conta dt {
+    color: var(--color-texto);
+  }
+  /* Sem posição definida, os pontinhos nascem logo depois da última palavra. */
+  .conta dt::after,
+  .fio::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 1.12em;
+    margin-left: 6px;
+    border-bottom: 2px dotted var(--color-linha-forte);
+  }
+  .conta dd {
+    flex: 0 999 auto;
+    min-width: min-content;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: break-word;
+  }
+  /* Na soma, o valor acompanha a última linha do nome. */
+  .conta--soma > div,
+  span.conta {
+    align-items: last baseline;
+  }
+  .picote {
+    border-top: 1.5px dashed var(--color-linha-forte);
+  }
+
+  /* Recibo: papel com a borda serrilhada em cima e embaixo. */
+  .recibo {
+    filter: drop-shadow(0 8px 18px rgb(29 28 26 / 0.2));
+  }
+  .recibo > div,
+  .serrilha-embaixo {
+    background: var(--color-papel);
+  }
+  .recibo::before,
+  .recibo::after,
+  .serrilha-embaixo::after {
+    content: "";
+    display: block;
+    height: 7px;
+    background: conic-gradient(from 135deg at top, var(--color-papel) 90deg, transparent 0) 50% 0 /
+      14px 7px repeat-x;
+  }
+  .recibo::after,
+  .serrilha-embaixo::after {
+    background-image: conic-gradient(from -45deg at bottom, var(--color-papel) 90deg, transparent 0);
+  }
+  .serrilha-embaixo {
+    position: relative;
+  }
+  .serrilha-embaixo::after {
+    position: absolute;
+    inset: 100% 0 auto;
+  }
+
+  .folha {
+    filter: drop-shadow(0 10px 22px rgb(29 28 26 / 0.2));
+  }
+
+  /* A linha do meio da pista: cobre o plano escolhido e o topo da proposta. */
+  .pista {
+    height: 18px;
+    background: linear-gradient(90deg, transparent 20%, var(--color-faixa) 0 80%, transparent 0) 0
+        50% / 44px 6px round no-repeat,
+      var(--color-tinta);
+  }
+
+  .aviso {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: var(--radius-campo);
+    background: var(--color-atencao-claro);
+    border: 1px solid #ecdcb6;
+    color: var(--color-tinta);
+  }
+  .aviso--perigo {
+    background: var(--color-perigo-claro);
+    border-color: #e9c8c4;
+  }
+  .aviso--certo {
+    background: var(--color-certo-claro);
+    border-color: #c6d9cb;
+  }
+  .aviso > svg {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  /* Opção: rádio ou caixa com cara de botão */
+  .pilula {
+    position: relative;
+    display: inline-flex;
+  }
+  .pilula input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .pilula > span {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 7px 16px;
+    border: 1px solid var(--color-contorno);
+    border-radius: var(--radius-campo);
+    background: var(--color-papel);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pilula:hover input:not(:checked, :disabled) + span {
+    background: var(--color-fundo);
+  }
+  .pilula input:checked + span {
+    background: var(--color-tinta);
+    border-color: var(--color-tinta);
+    color: var(--color-papel);
+  }
+  .pilula input:focus-visible + span {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 2px;
+  }
+  .pilula input:disabled + span {
+    opacity: 0.5;
+  }
+
+  /* Tabela que vira lista de fichas no celular */
+  .tabela {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .tabela th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-fraco);
+    padding: 8px 12px;
+    border-bottom: 1.5px dashed var(--color-linha-forte);
+    white-space: nowrap;
+  }
+  .tabela td {
+    padding: 12px;
+    border-bottom: 1px solid var(--color-linha);
+    vertical-align: middle;
+  }
+  .tabela tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .tabela tbody tr:hover {
+    background: var(--color-chao);
+  }
+  .tabela .numero {
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* Notebook pequeno: o menu toma espaço, então a tabela aperta antes de rolar. */
+  @media (max-width: 1199px) {
+    .tabela th,
+    .tabela td {
+      padding-inline: 8px;
+    }
+    .tabela .etiqueta {
+      white-space: normal;
+    }
+    .tabela .botao {
+      padding-inline: 10px;
+    }
+  }
+  @media (max-width: 720px) {
+    .tabela--fichas thead {
+      display: none;
+    }
+    .tabela--fichas,
+    .tabela--fichas tbody {
+      display: block;
+    }
+    .tabela--fichas tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--color-linha);
+    }
+    .tabela--fichas tr:last-child {
+      border-bottom: 0;
+    }
+    .tabela--fichas td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .tabela--fichas td.numero {
+      text-align: left;
+    }
+    .tabela--fichas td[data-rotulo]::before {
+      content: attr(data-rotulo);
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-fraco);
+    }
+    .tabela--fichas td.inteira {
+      grid-column: 1 / -1;
+    }
+    .tabela--fichas tbody tr:hover {
+      background: none;
+    }
+  }
+
+  /* Janela */
+  dialog.janela {
+    margin: auto;
+    width: min(560px, calc(100vw - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 24px;
+    border-radius: var(--radius-grande);
+    background: var(--color-papel);
+    color: var(--color-tinta);
+    overflow-y: auto;
+  }
+  dialog.janela::backdrop {
+    background: rgb(29 28 26 / 0.55);
+  }
+  dialog.janela--larga {
+    width: min(760px, calc(100vw - 24px));
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* A proposta impressa é só o documento. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #fff !important;
+  }
+  .nao-imprime {
+    display: none !important;
+  }
+  .so-imprime {
+    display: block !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  /* A lista completa dos serviços aparece aberta no papel: menor, a proposta cabe em uma folha. */
+  .folha::after {
+    display: none !important;
+  }
+  .folha {
+    zoom: 0.68;
+    padding: 0 !important;
+    border: 0 !important;
+    margin: 0 !important;
+    filter: none !important;
+    width: auto !important;
+    background: #fff !important;
+  }
+  .folha > div {
+    padding: 0 !important;
+  }
+  .folha li {
+    padding-block: 1.5px !important;
+  }
+  .folha li,
+  .nao-quebra {
+    break-inside: avoid;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

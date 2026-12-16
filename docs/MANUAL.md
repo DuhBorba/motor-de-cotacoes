@@ -1,0 +1,89 @@
+# Como cotar
+
+Do cliente à proposta em quatro passos. Dá para fazer tudo pelo celular.
+
+## 1. Entre
+
+Use o e-mail e a senha que o administrador passou.
+
+![Tela de entrada](manual/01-entrar.png)
+
+## 2. Cadastre o cliente e o veículo
+
+Clique em **Nova negociação**. Preencha o nome e o celular do cliente, o estado onde o
+veículo circula, a marca, o modelo e o ano. O valor FIPE aparece sozinho, e você pode corrigir.
+
+O estado importa: é ele que define a tabela de preços.
+
+![Cliente e veículo preenchidos](manual/02-cliente-e-veiculo.png)
+
+Se a FIPE estiver fora do ar, clique em **Digitar o veículo à mão** e escreva o modelo como
+aparece na FIPE.
+
+## 3. Ajuste os planos e gere a cotação
+
+Todos os planos aparecem lado a lado, com o preço já calculado. Aqui você pode:
+
+- escolher o plano que vai em destaque na proposta, ou deixar o cliente decidir;
+- marcar adicionais em cada plano;
+- aplicar um cupom de 5%, 10% ou 15% na mensalidade;
+- combinar outro valor de adesão.
+
+O preço muda na hora. Quando estiver bom, clique em **Gerar cotação**.
+
+![Planos, adicionais, cupom e o recibo com a conta](manual/03-planos-e-precos.png)
+
+Depois de gerada, a cotação não muda mais. Para outro valor, gere uma nova na mesma negociação.
+
+## 4. Mande a proposta
+
+Clique em **Enviar no WhatsApp**. A conversa abre com a mensagem pronta e o link.
+
+![Cotação gerada, com o botão do WhatsApp](manual/04-enviar-a-proposta.png)
+
+O cliente abre sem login, vê os planos e responde pelo botão **Quero o plano**. Também pode
+salvar em PDF. A proposta vale por 7 dias.
+
+<img src="manual/05-proposta-no-celular.png" alt="Proposta aberta no celular" width="320">
+
+Assim que o cliente abre o link, a cotação avisa.
+
+## Acompanhe no funil
+
+Cada negociação é uma ficha, com o número da última cotação e um carimbo. O carimbo amarelo
+**Cliente abriu** avisa que é a hora de ligar. Para mudar de etapa, use o botão **Mover** ou
+arraste no computador. Ao mover para
+**Venda**, você diz qual plano o cliente fechou. Ao mover para **Perdida**, conta o motivo.
+
+![Funil com cinco etapas](manual/06-funil.png)
+
+O **Início** mostra quem abriu a proposta, quais vencem primeiro e quem ainda espera cotação.
+
+![Tela de início](manual/07-inicio.png)
+
+## O veículo saiu como fora da tabela?
+
+A tela diz o motivo:
+
+| O que aparece | O que fazer |
+|---|---|
+| Veículo sem cobertura | confira a marca e o modelo, que precisam estar como na FIPE |
+| Ano não coberto | confira o ano do modelo: algumas marcas só entram a partir de um ano |
+| Acima do teto | o valor FIPE passa do limite da categoria. Grave mesmo assim, para ficar registrado |
+| Sem tabela de preços | ainda não há preço para esse tipo de veículo, como caminhão |
+| A sua base não atende a regional | fale com o administrador |
+
+## Para o administrador
+
+Em **Configuração** você edita regionais, bases, serviços, adicionais, planos, tabelas de
+preços e usuários.
+
+Para reajustar preços sem mexer no passado, abra **Tabelas de preços** e clique em **Nova
+tabela**. Ela nasce como cópia da atual, com a data de início que você escolher.
+
+![Faixas de preço de uma tabela](manual/08-tabela-de-precos.png)
+
+Depois de mudar preço, abra **Conferência**. Ela refaz 10 cotações conhecidas e mostra o que
+passou a dar diferente.
+
+![Conferência com 10 de 10 casos corretos](manual/09-conferencia.png)

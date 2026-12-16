@@ -1,0 +1,37 @@
+{
+  // Banco LOCAL de desenvolvimento e teste. Produção nunca entra aqui.
+  // Portas 5532x para não brigar com outro projeto Supabase na mesma máquina.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "motor-de-cotacoes",
+  "api": {
+    "enabled": true,
+    "port": 55321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 55322,
+    "shadow_port": 55320,
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    // Os dados entram por `npm run db:seed`, que lê docs/teste/dados.json.
+    "seed": { "enabled": false }
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "jwt_expiry": 3600,
+    // Ninguém se cadastra sozinho: quem cria usuário é o administrador.
+    "enable_signup": false,
+    "minimum_password_length": 10,
+    "email": { "enabled": true, "enable_confirmations": false }
+  },
+  // Serviços que o projeto não usa ficam desligados, para subir leve.
+  "studio": { "enabled": false },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}
