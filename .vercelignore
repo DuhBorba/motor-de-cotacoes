@@ -1,0 +1,21 @@
+# O `vercel deploy` pela linha de comando NÃO segue o .gitignore deste projeto.
+# Sem este arquivo, os .env de produção vão junto com o código.
+.env*
+*.pem
+*.key
+*.dump
+*.log
+.tmp-*
+.claude
+.vercel
+.next
+.vitest
+node_modules
+/backups
+/scratchpad
+/coverage
+/test-results
+/playwright-report
+/supabase/.temp
+/supabase/.branches
+*.tsbuildinfo
