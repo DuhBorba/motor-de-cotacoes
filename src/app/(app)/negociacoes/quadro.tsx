@@ -1,0 +1,203 @@
+"use client";
+
+import { ArrowRightLeft } from "lucide-react";
+import Link from "next/link";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { Aviso } from "@/componentes/basicos";
+import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
+import { Dinheiro, Impresso } from "@/componentes/papel";
+import { ETAPAS, NOME_ETAPA, haQuanto, numeroCotacao, type Etapa } from "@/lib/formatos";
+import { moverNegociacao } from "./acoes";
+
+export type Cartao = {
+  id: string; cliente_nome: string; marca: string; modelo: string; etapa_desde: string;
+  motivo_perda: string | null; venda_mensalidade_centavos: number | null;
+  perfis: { nome: string } | null;
+  cotacoes: {
+    numero: number; status: string; valida_ate: string; mensalidade_centavos: number | null;
+    proposta_visitas: { total: number } | null;
+  }[];
+};
+type Coluna = { etapa: Etapa; total: number; cartoes: Cartao[] };
+
+export function Quadro({ colunas, hoje, mostraVendas }: {
+  colunas: Coluna[]; hoje: string; mostraVendas: boolean;
+}) {
+  const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [alvo, setAlvo] = useState<Etapa | null>(null);
+  const [, mover] = useTransition();
+  // O cartão muda de coluna na hora. Se o servidor recusar, ele volta sozinho.
+  const [vistas, anteciparMudanca] = useOptimistic(
+    colunas,
+    (atuais, { id, para }: { id: string; para: Etapa }) => {
+      const cartao = atuais.flatMap((c) => c.cartoes).find((c) => c.id === id);
+      if (!cartao) return atuais;
+      return atuais.map((c) => {
+        const tinha = c.cartoes.some((x) => x.id === id);
+        const semEle = c.cartoes.filter((x) => x.id !== id);
+        if (c.etapa === para) return { ...c, total: c.total + (tinha ? 0 : 1), cartoes: [cartao, ...semEle] };
+        return tinha ? { ...c, total: c.total - 1, cartoes: semEle } : c;
+      });
+    },
+  );
+
+  const pedirMudanca = (id: string, para: Etapa) => {
+    const origem = colunas.find((c) => c.cartoes.some((x) => x.id === id));
+    const cartao = origem?.cartoes.find((x) => x.id === id);
+    if (!cartao || origem?.etapa === para) return;
+    setErro(null);
+    if (para === "venda" || para === "perdida") {
+      setPedido({ id, cliente: cartao.cliente_nome, para });
+      return;
+    }
+    mover(async () => {
+      anteciparMudanca({ id, para });
+      const r = await moverNegociacao({ negociacao: id, etapa: para });
+      if (!r.ok) setErro(`${cartao.cliente_nome}: ${r.erro}`);
+    });
+  };
+
+  return (
+    <>
+      {erro && (
+        // Quem rolou a página para alcançar o cartão também precisa ver por que ele voltou.
+        <div className="sticky top-3 z-20 mb-4 max-lg:top-[68px]"><Aviso tipo="perigo">{erro}</Aviso></div>
+      )}
+      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-2 overflow-x-auto px-2 pb-4 sm:-mx-6 sm:scroll-px-4 sm:px-4 lg:-mx-2 lg:snap-none lg:px-0">
+        {vistas.map((c) => (
+          <section
+            key={c.etapa} aria-label={NOME_ETAPA[c.etapa]}
+            onDragOver={(e) => {
+              if (!arrastando) return;
+              e.preventDefault();
+              setAlvo(c.etapa);
+            }}
+            onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (arrastando) pedirMudanca(arrastando, c.etapa);
+              setAlvo(null);
+              setArrastando(null);
+            }}
+            className={`flex w-[80vw] max-w-[300px] flex-none snap-start flex-col rounded-campo px-2 pb-2 lg:w-auto lg:min-w-[176px] lg:max-w-none lg:flex-1 ${
+              alvo === c.etapa ? "bg-fundo outline-2 -outline-offset-2 outline-dashed outline-tinta" : ""
+            }`}
+          >
+            <h2 className="flex items-baseline justify-between px-1 pb-3 pt-1 text-[16px]">
+              {NOME_ETAPA[c.etapa]}
+              <span className="numeros text-[14px] font-normal text-texto">{c.total}</span>
+            </h2>
+            {/* O varal: emenda de uma coluna na outra, e as fichas ficam presas nele. */}
+            <div className="-mx-2 border-t-2 border-linha-forte" />
+            <ul className="-mt-[9px] grid min-h-24 content-start gap-2">
+              {c.cartoes.map((n) => (
+                <li
+                  key={n.id} draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", n.id);
+                    setArrastando(n.id);
+                  }}
+                  onDragEnd={() => {
+                    setArrastando(null);
+                    setAlvo(null);
+                  }}
+                  className={`relative pt-2 before:absolute before:left-1/2 before:top-0 before:z-1 before:h-4 before:w-3 before:-translate-x-1/2 before:rounded-[3px] before:bg-tinta lg:cursor-grab ${arrastando === n.id ? "opacity-40" : ""}`}
+                >
+                  <Ficha n={n} etapa={c.etapa} hoje={hoje} mostraVendas={mostraVendas}>
+                    <label className="relative z-1 -my-1.5 -mr-2 inline-flex min-h-[36px] items-center gap-1 rounded-campo px-2 text-[13px] font-medium text-texto hover:bg-fundo has-focus-visible:outline-2">
+                      <ArrowRightLeft size={13} aria-hidden /> Mover
+                      <select
+                        aria-label={`Mover ${n.cliente_nome} para`} value=""
+                        onChange={(e) => pedirMudanca(n.id, e.target.value as Etapa)}
+                        className="absolute inset-0 w-full cursor-pointer opacity-0"
+                      >
+                        <option value="" disabled>Mover para</option>
+                        {ETAPAS.filter((e) => e !== c.etapa).map((e) => (
+                          <option key={e} value={e}>{NOME_ETAPA[e]}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </Ficha>
+                </li>
+              ))}
+              {c.cartoes.length === 0 && (
+                <li className="px-2 py-8 text-center text-[13px] text-fraco">Nada nessa etapa</li>
+              )}
+            </ul>
+            {c.total > c.cartoes.length && (
+              <p className="px-2 pt-3 text-[13px] text-fraco">
+                Mostrando as {c.cartoes.length} mais recentes de {c.total}.
+              </p>
+            )}
+          </section>
+        ))}
+      </div>
+      <JanelaDeEtapa pedido={pedido} aoFechar={() => setPedido(null)} />
+    </>
+  );
+}
+
+function Ficha({ n, etapa, hoje, mostraVendas, children }: {
+  n: Cartao; etapa: Etapa; hoje: string; mostraVendas: boolean; children: ReactNode;
+}) {
+  const cot = n.cotacoes[0];
+  const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "S/N") ?? [];
+  const [carimbo, tipo] = situacao(n, etapa, hoje);
+  const valor = etapa === "venda" ? n.venda_mensalidade_centavos : cot?.mensalidade_centavos;
+  return (
+    <div
+      className={`grid gap-2 rounded-[14px] border bg-papel px-3 pb-2.5 pt-3.5 shadow-cartao hover:border-tinta ${
+        tipo === "faixa" ? "border-tinta" : "border-linha"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-1">
+        <span className="miudo">Cotação</span>
+        {children}
+      </div>
+      <p className="numeros text-[32px] font-bold leading-[0.9]">
+        <span className="font-normal text-contorno">{zeros}</span>{numero}
+      </p>
+      <span className={`etiqueta etiqueta--${tipo} max-w-full justify-self-start whitespace-normal!`}>
+        <span className="line-clamp-2 break-words">{carimbo}</span>
+      </span>
+      <div>
+        <Link
+          href={`/negociacoes/${n.id}`} draggable={false}
+          className="font-semibold leading-snug after:absolute after:inset-0 after:content-['']"
+        >
+          {n.cliente_nome}
+        </Link>
+        <span className="line-clamp-2 text-[13px] leading-snug text-texto">{n.marca} {n.modelo}</span>
+        {mostraVendas && n.perfis && (
+          <span className="block text-[13px] text-texto">Com {n.perfis.nome}</span>
+        )}
+      </div>
+      <p className="picote flex flex-wrap items-baseline justify-between gap-x-2 pt-2">
+        {typeof valor === "number" ? (
+          <span>
+            <Dinheiro centavos={valor} className="text-[16px] font-bold" />
+            {etapa === "venda" && <span className="text-[13px] text-texto"> por mês</span>}
+          </span>
+        ) : (
+          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : "Sem valor"}</span>
+        )}
+        <span className="text-[13px] text-texto"><Impresso>{haQuanto(n.etapa_desde, hoje)}</Impresso></span>
+      </p>
+    </div>
+  );
+}
+
+/** O carimbo da ficha. Amarelo é só quando o cliente abriu a proposta: é a hora de ligar. */
+function situacao(n: Cartao, etapa: Etapa, hoje: string): [texto: string, tipo: string] {
+  const cot = n.cotacoes[0];
+  if (etapa === "perdida") return [n.motivo_perda ?? "Perdida", "perigo"];
+  if (etapa === "venda") return ["Fechada", "certo"];
+  if (!cot) return [etapa === "novo_lead" ? "Novo" : "Sem cotação", "neutra"];
+  if (cot.status !== "ok") return ["Fora da tabela", "perigo"];
+  if (cot.valida_ate < hoje) return ["Vencida", "neutra"];
+  if (cot.valida_ate === hoje) return ["Vence hoje", "atencao"];
+  return cot.proposta_visitas ? ["Cliente abriu", "faixa"] : ["Não abriu", "neutra"];
+}
