@@ -34,6 +34,9 @@ cotar de novo.
 **A proposta pública não mostra o telefone nem o e-mail do cliente.** O link pode ser
 repassado a qualquer pessoa.
 
+**A página principal é a do cliente.** Quem abre o endereço do site cota ali mesmo. A equipe entra
+por **Área da equipe**, e depois de entrar o mesmo endereço mostra o Início.
+
 **O cliente cota sozinho e já sai com vendedor.** A página pública usa o mesmo motor e a mesma
 proposta da equipe, então o preço é igual. Quem atende é escolhido nesta ordem:
 

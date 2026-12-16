@@ -15,7 +15,7 @@ uma proposta por link. As regras de cálculo (R1 a R26) estão no
 | O que o motor cota, e a partir de quais fontes? | mensalidade, adesão e participação, pelas tabelas de preço do banco. O valor do veículo vem da FIPE |
 | Quem usa, e quais papéis existem? | `admin` (tudo, inclusive Configuração) e `vendedor` (só as próprias negociações) |
 | Várias empresas no mesmo sistema (multi-tenant)? | não. Uma associação, com várias bases de venda |
-| Existe rota pública, sem login? | `/entrar`, `/cote` e `/cote/<código do vendedor>`, onde o cliente cota sozinho, e `/p/<token>`, a proposta |
+| Existe rota pública, sem login? | a raiz (para quem não entrou), `/cote` e `/cote/<código do vendedor>`, onde o cliente cota sozinho; `/p/<token>`, a proposta; e `/entrar` |
 | Stack | Next.js, TypeScript, Tailwind e Supabase (ver "Stack") |
 | Onde vai rodar | Vercel e Supabase, os dois em São Paulo |
 

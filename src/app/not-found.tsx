@@ -10,7 +10,7 @@ export default function NaoEncontrado() {
         <p className="max-w-[44ch] text-texto">
           Se você recebeu o link de uma proposta, confira se ele veio inteiro ou peça outro a quem enviou.
         </p>
-        <Link href="/" className="elo mt-2">Ir para o sistema</Link>
+        <Link href="/" className="elo mt-2">Ir para a página inicial</Link>
       </div>
     </main>
   );

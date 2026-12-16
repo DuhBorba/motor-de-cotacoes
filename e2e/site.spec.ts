@@ -91,8 +91,10 @@ test("o cliente cota pelo link do vendedor e cai na lista dele, preenchido", asy
 
 test("sem link pessoal, a moto também sai com preço", async ({ page }) => {
   const p = await comoCliente(page, 1280);
+  // Pela página principal, sem o /cote no endereço.
   await p.goto("/");
   await identificar(p, unico("Cliente da Moto"));
+  expect(new URL(p.url()).pathname).toBe("/");
   await p.getByRole("radio", { name: "Moto" }).click();
   await escolherVeiculo(p, ["HONDA", "BIZ 125/125i Flex", "2022 Flex"]);
   await p.getByRole("button", { name: "Ver os meus preços" }).click();

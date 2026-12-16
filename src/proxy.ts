@@ -30,11 +30,12 @@ function politica(nonce: string): string {
 
 export async function proxy(pedido: NextRequest) {
   const csp = politica(Buffer.from(crypto.randomUUID()).toString("base64"));
-  const seguir = () => {
-    const cabecalhos = new Headers(pedido.headers);
-    cabecalhos.set("Content-Security-Policy", csp);
-    return NextResponse.next({ request: { headers: cabecalhos } });
+  const comPolitica = () => {
+    const headers = new Headers(pedido.headers);
+    headers.set("Content-Security-Policy", csp);
+    return { request: { headers } };
   };
+  const seguir = () => NextResponse.next(comPolitica());
   let resposta = seguir();
 
   const url = process.env.SUPABASE_URL;
@@ -60,10 +61,14 @@ export async function proxy(pedido: NextRequest) {
       return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
     }
     const destino = pedido.nextUrl.clone();
-    // Quem chega na raiz sem login é cliente: vê a página de cotação, que leva à entrada.
-    destino.pathname = caminho === "/" ? "/cote" : "/entrar";
     destino.search = "";
-    return NextResponse.redirect(destino);
+    if (caminho !== "/") {
+      destino.pathname = "/entrar";
+      return NextResponse.redirect(destino);
+    }
+    // A página principal é a do cliente. Para quem já entrou, a raiz é o Início.
+    destino.pathname = "/cote";
+    resposta = NextResponse.rewrite(destino, comPolitica());
   }
 
   resposta.headers.set("Content-Security-Policy", csp);
