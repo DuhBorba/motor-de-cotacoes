@@ -1,0 +1,64 @@
+# Decisões e o que ficou de fora
+
+## Decisões de produto
+
+**A marca.** A Via é fictícia. O nome tem dois sentidos: a rua e a via do documento, a do
+cliente e a do vendedor. O "i" do logo é a linha do meio da pista. O nome e o logo da Liga
+ficaram de fora porque um site público com login e a marca real pareceria o sistema oficial.
+
+**A proposta é um recibo.** Tem número, validade, a conta aberta e um código de barras com o
+número da proposta. Impressa, cabe em uma folha.
+
+**O funil é um varal de fichas.** O carimbo diz a situação de cada negociação. O amarelo
+aparece quando o cliente abriu a proposta, que é a hora de ligar.
+
+**Todos os planos aparecem já com preço.** O vendedor compara antes de escolher. Ele também
+pode gerar a proposta sem escolher nenhum e deixar a decisão para o cliente.
+
+**O vendedor cota sempre pela própria base.** Só o administrador escolhe outra. Assim ninguém
+alcança uma regional que a base dele não atende.
+
+**A data da cotação pode ser mudada.** Data passada usa a tabela daquele dia. Data futura só
+simula, não gera cotação.
+
+**A venda parte de uma proposta válida.** Ao mover para Venda, o vendedor diz qual plano o
+cliente fechou, e o valor vem da cotação gravada. Proposta vencida não fecha venda: é preciso
+cotar de novo.
+
+**Negociação perdida exige o motivo.** Sem isso não dá para saber o que melhorar.
+
+**Veículo fora da tabela também é gravado.** Fica no histórico com o motivo, mas sem proposta.
+
+**A cotação avisa quando o cliente abre a proposta.** É o melhor momento para o vendedor ligar.
+
+**A proposta pública não mostra o telefone nem o e-mail do cliente.** O link pode ser
+repassado a qualquer pessoa.
+
+**Tela de Conferência.** Depois de mudar um preço, o administrador vê na hora se os 10 casos
+conhecidos continuam batendo.
+
+## Decisões técnicas
+
+**Dinheiro em centavos inteiros.** O meio centavo arredonda para cima, com conta de inteiros.
+Número com vírgula erraria em casos como R$ 350,145.
+
+**Tabela nova em vez de editar a antiga.** Copiar a tabela com outra data de início guarda o
+histórico. Editar a atual também funciona e vale para as próximas cotações.
+
+**Veículo que aparece em duas categorias.** Na tabela antiga do Sudeste há 94 versões
+repetidas. O desempate segue a regra do playbook e tem teste próprio.
+
+**O navegador não fala com o banco.** Tudo passa pelo servidor. Por isso nenhuma chave, nem a
+pública, vai para o navegador, e a página não consegue ler o cookie da sessão.
+
+## O que ficou de fora
+
+- **Recuperar a senha por e-mail.** O administrador gera uma senha nova em Usuários. Enviar
+  e-mail exigiria um domínio próprio.
+- **Verificação em duas etapas**, recomendada para o administrador num uso real.
+- **Contrato e cobrança.** O sistema termina na venda.
+- **Preço para caminhão e van.** Os dados recebidos não trazem faixas para essas categorias. O
+  sistema já aceita: basta cadastrar as faixas.
+- **Guardar a FIPE no banco.** A consulta usa a API pública, com cópia por um dia. O limite é
+  de 500 consultas diárias sem chave. Passando disso, o vendedor digita o veículo à mão.
+- **Várias empresas no mesmo sistema.** Ele atende uma associação só.
