@@ -1,0 +1,36 @@
+# dependências e build
+node_modules/
+/.next/
+/out/
+/build/
+/dist/
+/coverage/
+/.vitest/
+*.tsbuildinfo
+next-env.d.ts
+
+# segredos: só o TEMPLATE, em branco, é versionado
+.env*
+!.env.local.example
+*.pem
+*.key
+
+# dump de banco e dado local
+*.dump
+/backups/
+
+# testes de navegador
+/test-results/
+/playwright-report/
+/playwright/.cache/
+
+# logs, sistema e ferramentas locais
+*.log
+.DS_Store
+Thumbs.db
+/.claude/
+/.vercel/
+
+# andaime local (investigação, rascunho): nunca no PR
+.tmp-*
+/scratchpad/

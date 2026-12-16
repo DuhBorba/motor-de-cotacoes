@@ -1,0 +1,4 @@
+# LF em todo lugar: script .sh com CRLF quebra no Linux (CI, container, VPS).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

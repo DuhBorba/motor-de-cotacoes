@@ -1,0 +1,10 @@
+# Configuração do gitleaks (segredo no histórico do git).
+#
+# Herda as regras padrão. Placeholder de documentação que der falso positivo entra
+# numa allowlist aqui, com o motivo: vermelho tem de significar segredo de verdade.
+#
+# Rodar local:  gitleaks detect --source . --redact -v
+# O --redact não é opcional: sem ele o segredo achado é impresso no terminal.
+
+[extend]
+useDefault = true
