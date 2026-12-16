@@ -6,11 +6,18 @@ import {
 import type { Database } from "./banco.types";
 import type { Retrato } from "./retrato";
 
-type Negociacao = Pick<
-  Database["public"]["Tables"]["negociacoes"]["Row"],
-  "cliente_nome" | "cliente_celular" | "cliente_email" | "placa" | "tipo" | "marca" | "modelo"
-  | "ano_modelo" | "valor_fipe_centavos" | "uf"
+type Linha = Database["public"]["Tables"]["negociacoes"]["Row"];
+type Veiculo = { tipo: TipoVeiculo; marca: string; modelo: string; valor_fipe_centavos: number };
+type Negociacao = Veiculo & Pick<
+  Linha, "cliente_nome" | "cliente_celular" | "cliente_email" | "placa" | "ano_modelo" | "uf"
 >;
+
+/** null quando o cliente do site parou no contato: sem veículo não há o que cotar. */
+export function comVeiculo<N extends Linha>(n: N): (N & Veiculo) | null {
+  const { tipo, marca, modelo, valor_fipe_centavos } = n;
+  if (!tipo || !marca || !modelo || !valor_fipe_centavos) return null;
+  return { ...n, tipo: tipo as TipoVeiculo, marca, modelo, valor_fipe_centavos };
+}
 
 /** O retrato da cotação (R26), igual para a equipe e para o site. */
 export function montarRetrato({ catalogo, resultado, data, base: idDaBase, negociacao: n, cotadoPor, vendedor }: {
@@ -40,7 +47,7 @@ export function montarRetrato({ catalogo, resultado, data, base: idDaBase, negoc
     categoria: categoria ? { id: categoria.id, nome: categoria.nome } : null,
     cliente: { nome: n.cliente_nome, celular: n.cliente_celular, email: n.cliente_email },
     veiculo: {
-      placa: n.placa, tipo: n.tipo as TipoVeiculo, marca: n.marca, modelo: n.modelo,
+      placa: n.placa, tipo: n.tipo, marca: n.marca, modelo: n.modelo,
       ano_modelo: n.ano_modelo, valor_fipe_centavos: n.valor_fipe_centavos, uf: n.uf,
     },
     resultado,

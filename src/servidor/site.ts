@@ -29,12 +29,14 @@ export const linkParaCotar = (codigo: string) => `${enderecoDoApp()}/cote/${codi
 
 /** O primeiro contato com quem chegou pelo site, já escrito no WhatsApp do vendedor. */
 export const chamarClienteDoSite = (
-  n: { cliente_nome: string; cliente_celular: string; marca: string; modelo: string }, vendedor: string,
+  n: { cliente_nome: string; cliente_celular: string; marca: string | null; modelo: string | null }, vendedor: string,
 ) =>
   linkWhatsApp(
     n.cliente_celular,
     `Olá, ${n.cliente_nome.split(" ")[0]}! Aqui é ${vendedor}, da ${NOME_DA_MARCA}. ` +
-      `Recebi o seu pedido de cotação do ${n.marca} ${n.modelo} pelo site. Posso ajudar com alguma dúvida?`,
+      (n.marca
+        ? `Recebi o seu pedido de cotação do ${n.marca} ${n.modelo} pelo site. Posso ajudar com alguma dúvida?`
+        : "Vi que você começou uma cotação no nosso site. Qual é o veículo que você quer proteger?"),
   );
 
 /** Quem divulgou o link. Só o primeiro nome sai para a página. */

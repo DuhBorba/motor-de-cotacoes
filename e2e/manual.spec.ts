@@ -47,21 +47,28 @@ test("imagens do manual", async ({ page, browser }) => {
   };
   await page.goto("/perfil");
   const linkDeCotar = (await page.getByRole("link", { name: "Ver a página" }).getAttribute("href")) ?? "";
-  const visita = await (await browser.newContext({ viewport: { width: 1280, height: 880 } })).newPage();
-  await visita.goto(linkDeCotar);
+  const visitar = async (nome: string, celular: string) => {
+    const v = await (await browser.newContext({ viewport: { width: 1280, height: 880 } })).newPage();
+    await v.goto(linkDeCotar);
+    await v.getByLabel("Seu nome").fill(nome);
+    await v.getByLabel("Seu WhatsApp").fill(celular);
+    await v.getByLabel("Estado onde o veículo circula").selectOption({ label: "Rio de Janeiro" });
+    await v.getByLabel(/Aceito que um vendedor/).check();
+    return v;
+  };
+  const visita = await visitar("Lívia Campos", "21955550177");
+  await foto(visita, "10-cliente-cota-sozinho");
+  await visita.getByRole("button", { name: "Continuar" }).click();
   await escolherEm(visita, "Marca", "hyundai", "Hyundai");
   await escolherEm(visita, "Modelo", "hb20 comf 1.0 flex", "HB20 Comf./C.Plus/C.Style 1.0 Flex 12V");
   await escolherEm(visita, "Ano do modelo", "2018", "2018");
-  await visita.getByLabel("Estado onde ele circula").selectOption({ label: "Rio de Janeiro" });
   await visita.getByText(/^Valor na FIPE de/).waitFor();
-  await visita.evaluate(() => window.scrollTo(0, 0));
-  await foto(visita, "10-cliente-cota-sozinho");
-  await visita.getByRole("button", { name: "Continuar" }).click();
-  await visita.getByLabel("Seu nome").fill("Lívia Campos");
-  await visita.getByLabel("Seu WhatsApp").fill("21955550177");
-  await visita.getByLabel(/Aceito que um vendedor/).check();
   await visita.getByRole("button", { name: "Ver os meus preços" }).click();
   await expect(visita.getByRole("region", { name: "Plano Principal" })).toBeVisible();
+  // Outro cliente deixa o contato e para antes do veículo.
+  const parou = await visitar("Otávio Lemos", "21955550199");
+  await parou.getByRole("button", { name: "Continuar" }).click();
+  await expect(parou.getByText("Passo 2 de 2")).toBeVisible();
 
   await page.goto("/negociacoes/nova");
   await page.getByLabel("Nome").fill("Marina Duarte");

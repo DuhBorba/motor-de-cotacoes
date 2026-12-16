@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { Cabecalho } from "@/componentes/basicos";
 import { Impresso } from "@/componentes/papel";
 import { ESTADOS, anoModelo, hojeEmBrasilia, reais } from "@/lib/formatos";
-import type { TipoVeiculo } from "@/motor";
 import { bancoDaSessao } from "@/servidor/banco";
 import { lerCatalogo } from "@/servidor/catalogo";
+import { comVeiculo } from "@/servidor/cotacao";
 import { exigirPessoa } from "@/servidor/sessao";
 import { Cotador } from "./cotador";
 
@@ -17,8 +17,10 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]/co
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const banco = await bancoDaSessao();
-  const { data: n } = await banco.from("negociacoes").select("*").eq("id", id.data).maybeSingle();
-  if (!n) notFound();
+  const { data } = await banco.from("negociacoes").select("*").eq("id", id.data).maybeSingle();
+  if (!data) notFound();
+  const n = comVeiculo(data);
+  if (!n) redirect(`/negociacoes/${data.id}/editar`);
   const catalogo = await lerCatalogo(banco, n);
   // "Creta Attitude 1.6 16V Flex Aut.": o título leva o nome, e a versão desce uma linha.
   const [, modelo, versao = ""] = /^(.+?)(?:\s+(\d\.\d.*))?$/.exec(n.modelo) ?? [null, n.modelo];
@@ -43,7 +45,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]/co
         escolheBase={pessoa.papel === "admin"}
         vendida={n.etapa === "venda"}
         veiculo={{
-          tipo: n.tipo as TipoVeiculo, marca: n.marca, modelo: n.modelo, uf: n.uf,
+          tipo: n.tipo, marca: n.marca, modelo: n.modelo, uf: n.uf,
           ano_modelo: n.ano_modelo, valor_fipe_centavos: n.valor_fipe_centavos,
         }}
       />

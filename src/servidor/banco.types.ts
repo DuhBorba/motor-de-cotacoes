@@ -273,14 +273,14 @@ isOneToOne: false
                   ]
                 },"negociacoes": {
                   Row: {
-                    "aceite_em": string | null,"ano_modelo": number | null,"atualizada_em": string,"cliente_celular": string,"cliente_email": string | null,"cliente_nome": string,"criada_em": string,"etapa": string,"etapa_desde": string,"id": string,"marca": string,"modelo": string,"motivo_perda": string | null,"origem": string,"placa": string | null,"tipo": string,"uf": string | null,"valor_fipe_centavos": number,"venda_adesao_centavos": number | null,"venda_cotacao_id": string | null,"venda_mensalidade_centavos": number | null,"venda_plano_id": string | null,"vendedor_id": string
+                    "aceite_em": string | null,"ano_modelo": number | null,"atualizada_em": string,"cliente_celular": string,"cliente_email": string | null,"cliente_nome": string,"criada_em": string,"etapa": string,"etapa_desde": string,"id": string,"marca": string | null,"modelo": string | null,"motivo_perda": string | null,"origem": string,"placa": string | null,"tipo": string | null,"uf": string | null,"valor_fipe_centavos": number | null,"venda_adesao_centavos": number | null,"venda_cotacao_id": string | null,"venda_mensalidade_centavos": number | null,"venda_plano_id": string | null,"vendedor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular": string,"cliente_email"?: string | null,"cliente_nome": string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca": string,"modelo": string,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo": string,"uf"?: string | null,"valor_fipe_centavos": number,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
+                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular": string,"cliente_email"?: string | null,"cliente_nome": string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string | null,"modelo"?: string | null,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo"?: string | null,"uf"?: string | null,"valor_fipe_centavos"?: number | null,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
                   }
                   Update: {
-                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular"?: string,"cliente_email"?: string | null,"cliente_nome"?: string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string,"modelo"?: string,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo"?: string,"uf"?: string | null,"valor_fipe_centavos"?: number,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
+                    "aceite_em"?: string | null,"ano_modelo"?: number | null,"atualizada_em"?: string,"cliente_celular"?: string,"cliente_email"?: string | null,"cliente_nome"?: string,"criada_em"?: string,"etapa"?: string,"etapa_desde"?: string,"id"?: string,"marca"?: string | null,"modelo"?: string | null,"motivo_perda"?: string | null,"origem"?: string,"placa"?: string | null,"tipo"?: string | null,"uf"?: string | null,"valor_fipe_centavos"?: number | null,"venda_adesao_centavos"?: number | null,"venda_cotacao_id"?: string | null,"venda_mensalidade_centavos"?: number | null,"venda_plano_id"?: string | null,"vendedor_id"?: string
                   }
                   Relationships: [
                     {
@@ -542,7 +542,9 @@ isOneToOne: false
 { Args: { "p_cotacao"?: string,"p_etapa": string,"p_motivo"?: string,"p_negociacao": string,"p_plano"?: string }; Returns: undefined
                            },
 "receber_do_site":
-{ Args: { "p_codigo": string,"p_dados": Json,"p_id": string }; Returns: string
+{ Args: { "p_codigo": string,"p_contato": Json,"p_id": string,"p_veiculo"?: Json }; Returns: {
+              "negociacao": string,"vendedor": string
+            }[]
                            },
 "registrar_visita":
 { Args: { "p_token": string }; Returns: undefined

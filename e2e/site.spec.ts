@@ -17,17 +17,20 @@ async function comoCliente(page: Page, largura = 390) {
   expect((await r.json()).opcoes, "feche o servidor da porta 3000: o teste precisa da FIPE de mentira").toHaveLength(2);
   return contexto.newPage();
 }
-async function escolherVeiculo(p: Page, opcoes: string[], uf = "São Paulo") {
+async function escolherVeiculo(p: Page, opcoes: string[]) {
   for (const [i, campo] of ["Marca", "Modelo", "Ano do modelo"].entries()) {
     await p.getByRole("combobox", { name: campo, exact: true }).click();
     await p.getByRole("option", { name: opcoes[i] }).click();
   }
-  await p.getByLabel("Estado onde ele circula").selectOption({ label: uf });
 }
+/** Passo 1. O contato é guardado ao clicar em Continuar. */
 async function identificar(p: Page, nome: string, celular = fone()) {
   await p.getByLabel("Seu nome").fill(nome);
   await p.getByLabel("Seu WhatsApp").fill(celular);
+  await p.getByLabel("Estado onde o veículo circula").selectOption({ label: "São Paulo" });
   await p.getByLabel(/Aceito que um vendedor/).check();
+  await p.getByRole("button", { name: "Continuar" }).click();
+  await expect(p.getByRole("heading", { name: "Qual é o veículo?" })).toBeFocused();
 }
 const linkDoVendedor = async (page: Page) => {
   await page.goto("/perfil");
@@ -46,13 +49,18 @@ test("o cliente cota pelo link do vendedor e cai na lista dele, preenchido", asy
   p.on("console", (m) => m.type() === "error" && problemas.push(m.text()));
   await p.goto(link);
   await expect(p.getByText(/^Atendimento de /)).toBeVisible();
+  await identificar(p, nome, "11955550177");
+  await expect(p.getByText("Passo 2 de 2")).toBeInViewport();
+
+  // Antes do veículo e do preço, o vendedor já tem o contato.
+  await page.goto("/negociacoes");
+  const novo = page.getByRole("region", { name: "Novo lead", exact: true }).getByRole("listitem").filter({ hasText: nome });
+  await expect(novo).toContainText("Veio do site");
+  await expect(novo).toContainText("Ainda não escolheu o veículo");
+
   await escolherVeiculo(p, CRETA);
   await expect(p.getByText("Valor na FIPE de dezembro de 2026")).toBeVisible();
-  await p.getByRole("button", { name: "Continuar" }).click();
-  await expect(p.getByRole("heading", { name: "Para quem é a proposta?" })).toBeFocused();
-  await expect(p.getByText("Passo 2 de 2")).toBeInViewport();
   expect(await semSobra(p), "o passo 2 não rola para o lado").toBeLessThanOrEqual(0);
-  await identificar(p, nome, "11955550177");
   await p.getByRole("button", { name: "Ver os meus preços" }).click();
 
   // O mesmo preço do caso P01, sem ninguém da equipe no meio.
@@ -64,8 +72,11 @@ test("o cliente cota pelo link do vendedor e cai na lista dele, preenchido", asy
   await page.goto("/");
   const chegaram = page.locator("section", { has: page.getByRole("heading", { name: "Chegaram pelo site" }) });
   await expect(chegaram).toBeVisible();
+  // A mesma ficha andou para Cotação: não ficou uma cópia em Novo lead.
   await page.goto("/negociacoes");
-  const ficha = page.getByRole("region", { name: "Cotação", exact: true }).getByRole("listitem").filter({ hasText: nome });
+  const ficha = page.getByRole("listitem").filter({ hasText: nome });
+  await expect(ficha).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Cotação", exact: true }).getByText(nome)).toBeVisible();
   await expect(ficha).toContainText("Veio do site");
   await ficha.getByRole("link", { name: nome }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(nome);
@@ -81,10 +92,9 @@ test("o cliente cota pelo link do vendedor e cai na lista dele, preenchido", asy
 test("sem link pessoal, a moto também sai com preço", async ({ page }) => {
   const p = await comoCliente(page, 1280);
   await p.goto("/");
+  await identificar(p, unico("Cliente da Moto"));
   await p.getByRole("radio", { name: "Moto" }).click();
   await escolherVeiculo(p, ["HONDA", "BIZ 125/125i Flex", "2022 Flex"]);
-  await p.getByRole("button", { name: "Continuar" }).click();
-  await identificar(p, unico("Cliente da Moto"));
   await p.getByRole("button", { name: "Ver os meus preços" }).click();
   await expect(p.getByRole("region", { name: "Plano Motocicleta" })).toBeVisible();
 });
@@ -94,14 +104,21 @@ test("fora da tabela: o cliente sabe o motivo e o vendedor recebe o contato", as
   const nome = unico("Cliente do X2");
   const p = await comoCliente(page);
   await p.goto(await linkDoVendedor(page));
-  await escolherVeiculo(p, ["BMW", "X2 SDRIVE 20i 2.0/2.0 TB A. Flex 16V Aut", "2021 Flex"]);
-  await p.getByRole("button", { name: "Continuar" }).click();
   await identificar(p, nome);
+  await escolherVeiculo(p, ["BMW", "X2 SDRIVE 20i 2.0/2.0 TB A. Flex 16V Aut", "2021 Flex"]);
   await p.getByRole("button", { name: "Ver os meus preços" }).click();
   await expect(p.getByText("Pedido recebido")).toBeVisible();
   await expect(p.getByText("O valor do veículo passa do limite da nossa tabela.")).toBeVisible();
   await page.goto("/negociacoes");
   await expect(page.getByRole("listitem").filter({ hasText: nome })).toContainText("Fora da tabela");
+
+  // Outro veículo do mesmo cliente não pede o contato de novo.
+  await p.getByRole("button", { name: "Cotar outro veículo" }).click();
+  await escolherVeiculo(p, CRETA);
+  await p.getByRole("button", { name: "Ver os meus preços" }).click();
+  await expect(p.getByRole("region", { name: "Plano Principal" })).toContainText("R$ 329,05");
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: nome })).toHaveCount(2);
 });
 
 test("FIPE fora do ar: o cliente digita, não vê preço e o vendedor confere", async ({ page }) => {
@@ -109,14 +126,13 @@ test("FIPE fora do ar: o cliente digita, não vê preço e o vendedor confere", 
   const nome = unico("Cliente Sem Fipe");
   const p = await comoCliente(page);
   await p.goto(await linkDoVendedor(page));
+  await identificar(p, nome);
   await escolherVeiculo(p, [...CRETA.slice(0, 2), "2019 Flex"]);
   await expect(p.getByText(/A tabela FIPE não respondeu agora/)).toBeVisible();
   await p.getByLabel("Marca").fill("Hyundai");
   await p.getByLabel("Modelo", { exact: true }).fill("Creta 2019");
   await p.getByLabel("Ano do modelo").fill("2019");
   await p.getByLabel("Quanto vale hoje").fill("80.000,00");
-  await p.getByRole("button", { name: "Continuar" }).click();
-  await identificar(p, nome);
   await p.getByRole("button", { name: "Ver os meus preços" }).click();
   await expect(p.getByText("Pedido recebido")).toBeVisible();
   await page.goto("/negociacoes");
@@ -126,41 +142,66 @@ test("FIPE fora do ar: o cliente digita, não vê preço e o vendedor confere", 
   await expect(page.getByText(/o cliente digitou o veículo/)).toBeVisible();
 });
 
+test("quem desiste no passo 2 já é um contato, e o vendedor completa o veículo", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  const nome = unico("Cliente Desistente");
+  const p = await comoCliente(page);
+  await p.goto(await linkDoVendedor(page));
+  await identificar(p, nome, "11955550188");
+  await p.close();
+
+  await page.goto("/negociacoes");
+  await page.getByRole("link", { name: nome }).click();
+  const zap = decodeURIComponent((await page.getByRole("link", { name: "Conversar" }).getAttribute("href")) ?? "");
+  expect(zap).toContain("Qual é o veículo que você quer proteger?");
+  await page.getByRole("link", { name: "Completar o veículo" }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Completar o veículo");
+  await expect(page.getByLabel("Nome")).toHaveValue(nome);
+  await page.getByRole("button", { name: "Digitar o veículo à mão" }).click();
+  await page.getByLabel("Marca").fill("Hyundai");
+  await page.getByLabel("Modelo", { exact: true }).fill(CRETA[1]);
+  await page.getByLabel("Ano do modelo").fill("2018");
+  await page.getByLabel("Valor FIPE").fill("77.829,00");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("region", { name: "Plano Principal" })).toContainText("R$ 329,05");
+});
+
 test("campo em branco e falta do aceite são avisados, sem enviar nada", async ({ page }) => {
   const p = await comoCliente(page);
-  await p.goto("/cote");
-  await p.getByRole("button", { name: "Continuar" }).click();
-  await expect(p.getByText("Escolha a marca.")).toBeVisible();
-  await expect(p.getByText("Escolha o estado.")).toBeVisible();
-  await escolherVeiculo(p, CRETA);
-  await p.getByRole("button", { name: "Continuar" }).click();
   let envios = 0;
   p.on("request", (r) => r.method() === "POST" && envios++);
-  await p.getByRole("button", { name: "Ver os meus preços" }).click();
-  for (const aviso of ["Escreva o seu nome.", "Escreva o celular com DDD.", "Marque para ver os preços."]) {
+  await p.goto("/cote");
+  await p.getByRole("button", { name: "Continuar" }).click();
+  for (const aviso of ["Escreva o seu nome.", "Escreva o celular com DDD.", "Escolha o estado.", "Marque para ver os preços."]) {
     await expect(p.getByText(aviso)).toBeVisible();
   }
+  expect(envios).toBe(0);
+  await identificar(p, unico("Cliente Apressado"));
+  envios = 0;
+  await p.getByRole("button", { name: "Ver os meus preços" }).click();
+  await expect(p.getByText("Escolha a marca.")).toBeVisible();
   expect(envios).toBe(0);
 });
 
 test("pedido adulterado não muda o preço, robô não entra e repetição tem teto", async ({ page }) => {
   const p = await comoCliente(page);
   await p.goto("/cote");
-  await escolherVeiculo(p, CRETA);
-  await p.getByRole("button", { name: "Continuar" }).click();
-  await identificar(p, unico("Cliente Esperto"));
-
   // Um robô preenche o campo que ninguém vê.
-  await p.locator("input[name=empresa]").evaluate((campo: HTMLInputElement) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, "Robô Ltda");
-    campo.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await p.getByRole("button", { name: "Ver os meus preços" }).click();
+  const armadilha = (texto: string) =>
+    p.locator("input[name=empresa]").evaluate((campo: HTMLInputElement, valor) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    }, texto);
+  await armadilha("Robô Ltda");
+  await p.getByLabel("Seu nome").fill("Robô");
+  await p.getByLabel("Seu WhatsApp").fill(fone());
+  await p.getByLabel("Estado onde o veículo circula").selectOption({ label: "São Paulo" });
+  await p.getByLabel(/Aceito que um vendedor/).check();
+  await p.getByRole("button", { name: "Continuar" }).click();
   await expect(p.getByText("Recarregue a página e tente de novo.")).toBeVisible();
-  await p.locator("input[name=empresa]").evaluate((campo: HTMLInputElement) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, "");
-    campo.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  await armadilha("");
+  await identificar(p, unico("Cliente Esperto"));
+  await escolherVeiculo(p, CRETA);
 
   // Quem mexe no pedido tenta mandar o próprio valor do veículo e da mensalidade.
   let pedido = { url: "", cabecalhos: {} as Record<string, string>, corpo: "" };

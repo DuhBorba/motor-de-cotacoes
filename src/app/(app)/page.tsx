@@ -4,7 +4,7 @@ import { Cabecalho } from "@/componentes/basicos";
 import { Copiar } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import {
-  NOME_ETAPA, celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, numeroCotacao,
+  NOME_ETAPA, celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, nomeDoVeiculo, numeroCotacao,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
 import { exigirPessoa } from "@/servidor/sessao";
@@ -78,7 +78,7 @@ export default async function Inicio() {
                 <Link href={`/negociacoes/${n.id}`} className="-mx-2 min-w-0 grow rounded-campo px-2 py-1 hover:bg-chao">
                   <span className="block truncate font-medium">{n.cliente_nome}</span>
                   <span className="block truncate text-[13px] text-fraco">
-                    {n.marca} {n.modelo}{pessoa.papel === "admin" && n.perfis && `, com ${n.perfis.nome}`}
+                    {nomeDoVeiculo(n)}{pessoa.papel === "admin" && n.perfis && `, com ${n.perfis.nome}`}
                   </span>
                 </Link>
                 <span className="flex-none text-[13px] text-fraco max-sm:hidden">
@@ -143,7 +143,7 @@ export default async function Inicio() {
           {leads.data?.map((n) => (
             <Linha
               key={n.id} href={`/negociacoes/${n.id}/cotar`} nome={n.cliente_nome}
-              texto={`${n.marca} ${n.modelo}`} lado={haQuanto(n.criada_em, hoje)}
+              texto={nomeDoVeiculo(n)} lado={haQuanto(n.criada_em, hoje)}
               titulo={celular(n.cliente_celular)}
             />
           ))}

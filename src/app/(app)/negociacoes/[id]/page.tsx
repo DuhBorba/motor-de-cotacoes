@@ -7,7 +7,7 @@ import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { Dinheiro, Impresso, Linha } from "@/componentes/papel";
 import {
   ESTADOS, NOME_ETAPA, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia,
-  linkWhatsApp, numeroCotacao, placa, reais, type Etapa,
+  linkWhatsApp, nomeDoVeiculo, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
 import { chamarClienteDoSite } from "@/servidor/site";
@@ -57,7 +57,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
         </a>
         {etapa !== "venda" && (
           <Link href={`/negociacoes/${n.id}/cotar`} className="botao">
-            {cotacoes?.length ? "Nova cotação" : "Cotar"}
+            {cotacoes?.length ? "Nova cotação" : n.marca ? "Cotar" : "Completar o veículo"}
           </Link>
         )}
       </Cabecalho>
@@ -113,8 +113,12 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
               </ul>
             ) : (
               <Vazio titulo="Ainda sem cotação">
-                <p className="mb-4">Veja os planos que servem para esse veículo.</p>
-                <Link href={`/negociacoes/${n.id}/cotar`} className="botao">Cotar</Link>
+                <p className="mb-4">
+                  {n.marca
+                    ? "Veja os planos que servem para esse veículo."
+                    : "O cliente deixou o contato no site e parou antes de escolher o veículo."}
+                </p>
+                <Link href={`/negociacoes/${n.id}/cotar`} className="botao">{n.marca ? "Cotar" : "Completar o veículo"}</Link>
               </Vazio>
             )}
           </section>
@@ -130,10 +134,10 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
               {[
                 ["Celular", celular(n.cliente_celular)],
                 ["E-mail", n.cliente_email ?? "Não informado"],
-                ["Veículo", `${n.marca} ${n.modelo}`],
+                ["Veículo", nomeDoVeiculo(n)],
                 ["Ano do modelo", anoModelo(n.ano_modelo)],
                 ["Placa", placa(n.placa)],
-                ["Valor FIPE", reais(n.valor_fipe_centavos)],
+                ["Valor FIPE", n.valor_fipe_centavos === null ? "Não informado" : reais(n.valor_fipe_centavos)],
                 ["Circula em", n.uf ? ESTADOS[n.uf] : "Não informado"],
                 ...(n.aceite_em ? [["Aceitou o contato em", dataHoraBr(n.aceite_em)]] : []),
               ].map(([nome, valor]) => (

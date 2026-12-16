@@ -65,14 +65,17 @@ ainda espera cotação.
 ## O cliente também cota sozinho
 
 Em **Início**, clique em **Copiar meu link** e mande para o cliente, ou coloque nas suas redes.
-Ele escolhe o veículo, deixa o nome e o WhatsApp e vê os preços na hora, na mesma proposta que
-você manda.
+Ele deixa o nome, o WhatsApp e o estado, escolhe o veículo e vê os preços na hora, na mesma
+proposta que você manda.
 
 ![Página em que o cliente cota sozinho](manual/10-cliente-cota-sozinho.png)
 
-A negociação aparece na sua lista com tudo preenchido e o carimbo amarelo **Veio do site**. No
+O contato entra na sua lista já no primeiro passo, com o carimbo amarelo **Veio do site**. No
 Início, o botão **Chamar** abre o WhatsApp com a primeira mensagem pronta. Depois da conversa,
 passe a ficha para **Em negociação**.
+
+Se o cliente parar antes do veículo, a ficha diz **Ainda não escolheu o veículo**. Chame pelo
+WhatsApp, abra a negociação e clique em **Completar o veículo** para ver os preços.
 
 Quem abre a página sem o link de ninguém também é atendido: volta para o vendedor que já cuida
 daquele WhatsApp ou vai para quem está há mais tempo sem receber cliente do site.

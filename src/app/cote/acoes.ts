@@ -13,7 +13,7 @@ import { CodigoDoLink } from "@/servidor/site";
 
 const campos = DadosDaNegociacao.shape;
 const Tipo = z.enum(["carro", "moto"], "Escolha o tipo do veículo.");
-const Pedido = z.object({
+const Contato = z.object({
   id: z.uuid(),
   codigo: z.string().regex(CodigoDoLink).nullable(),
   cliente_nome: campos.cliente_nome,
@@ -22,6 +22,10 @@ const Pedido = z.object({
   aceite: z.literal(true, "Marque que aceita o contato para ver os preços."),
   // Campo que ninguém vê. Só robô preenche.
   empresa: z.literal(""),
+});
+const Pedido = Contato.extend({
+  // Muda a cada pedido diferente: o segundo clique no mesmo botão não gera outra cotação.
+  chave: z.uuid(),
   veiculo: z.discriminatedUnion("modo", [
     VeiculoNaFipe.extend({ modo: z.literal("fipe"), tipo: Tipo }),
     z.object({
@@ -30,6 +34,7 @@ const Pedido = z.object({
     }),
   ]),
 });
+export type ContatoDoSite = z.input<typeof Contato>;
 export type PedidoDoSite = z.input<typeof Pedido>;
 export type RespostaDoSite =
   | { ok: true; token: string }
@@ -44,27 +49,47 @@ const PARA_O_CLIENTE: Record<MotivoForaDaTabela, string> = {
   acima_do_teto: "O valor do veículo passa do limite da nossa tabela.",
 };
 
-const falha = (erro: string): RespostaDoSite => ({ ok: false, erro });
+const falha = (erro: string): { ok: false; erro: string } => ({ ok: false, erro });
+const MUITOS = "Recebemos muitos pedidos seguidos. Tente de novo mais tarde.";
+
+function explicar(erro: z.ZodError): string {
+  const [{ path: [campo], message }] = erro.issues;
+  const interno = ["id", "chave", "codigo", "empresa"].includes(String(campo));
+  return interno ? "Recarregue a página e tente de novo." : message;
+}
+
+/** 10 por hora de cada visitante e 300 por dia no total, contados à parte em cada passo. */
+const temSaldo = async (passo: string) =>
+  (await dentroDoLimite(`${passo}:${await ipDeQuemChama()}`, 10, 3600)) &&
+  (await dentroDoLimite(`${passo}-no-dia`, 300, 86_400));
+
+const contatoParaOBanco = (c: z.output<typeof Contato>) => ({
+  p_id: c.id, p_codigo: c.codigo ?? "",
+  p_contato: { cliente_nome: c.cliente_nome, cliente_celular: c.cliente_celular, uf: c.uf },
+});
 
 /**
- * O cliente cota sozinho. Sem login, então tudo o que vale dinheiro é buscado aqui: o preço
+ * Primeiro passo: o contato já cai na lista de um vendedor, antes do veículo e do preço.
+ * Quem desiste no meio não se perde.
+ */
+export async function guardarContato(contato: ContatoDoSite): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const lido = Contato.safeParse(contato);
+  if (!lido.success) return falha(explicar(lido.error));
+  if (!(await temSaldo("site-contato"))) return falha(MUITOS);
+  const { error } = await bancoDoServico().rpc("receber_do_site", contatoParaOBanco(lido.data));
+  return error ? falha(falhaDoBanco(error).erro) : { ok: true };
+}
+
+/**
+ * Segundo passo: o cliente cota sozinho. Sem login, então tudo o que vale dinheiro é buscado aqui: o preço
  * do veículo vem da FIPE pelo código, e a mensalidade, do catálogo e do motor. Veículo que o
  * cliente digitou não gera preço: o vendedor confere antes.
  */
 export async function cotarPeloSite(pedido: PedidoDoSite): Promise<RespostaDoSite> {
   const lido = Pedido.safeParse(pedido);
-  if (!lido.success) {
-    const [campo] = lido.error.issues[0].path;
-    const interno = campo === "id" || campo === "codigo" || campo === "empresa";
-    return falha(interno ? "Recarregue a página e tente de novo." : lido.error.issues[0].message);
-  }
+  if (!lido.success) return falha(explicar(lido.error));
   const p = lido.data;
-  if (
-    !(await dentroDoLimite(`site:${await ipDeQuemChama()}`, 10, 3600)) ||
-    !(await dentroDoLimite("site-no-dia", 300, 86_400))
-  ) {
-    return falha("Recebemos muitos pedidos seguidos. Tente de novo mais tarde.");
-  }
+  if (!(await temSaldo("site"))) return falha(MUITOS);
 
   const { tipo } = p.veiculo;
   let veiculo: { marca: string; modelo: string; ano_modelo: number; valor_fipe_centavos: number };
@@ -87,18 +112,13 @@ export async function cotarPeloSite(pedido: PedidoDoSite): Promise<RespostaDoSit
 
   const banco = bancoDoServico();
   const digitado = p.veiculo.modo === "digitado";
-  const { data: quem, error } = await banco.rpc("receber_do_site", {
-    p_id: p.id,
-    p_codigo: p.codigo ?? "",
-    p_dados: {
-      cliente_nome: p.cliente_nome, cliente_celular: p.cliente_celular, uf: p.uf, tipo, ...veiculo,
-      digitado,
-    },
-  });
+  const { data: recebida, error } = await banco
+    .rpc("receber_do_site", { ...contatoParaOBanco(p), p_veiculo: { tipo, ...veiculo, digitado } })
+    .single();
   if (error) return falha(falhaDoBanco(error).erro);
 
   const { data: vendedor } = await banco
-    .from("perfis").select("nome, whatsapp, base_id").eq("id", quem).single();
+    .from("perfis").select("nome, whatsapp, base_id").eq("id", recebida.vendedor).single();
   if (!vendedor) return falha("Não deu certo agora. Tente de novo em instantes.");
   const recebido = (aviso: string | null = null): RespostaDoSite =>
     ({ ok: true, token: null, vendedor: vendedor.nome.split(" ")[0], aviso });
@@ -121,10 +141,10 @@ export async function cotarPeloSite(pedido: PedidoDoSite): Promise<RespostaDoSit
   if (!retrato) return recebido();
   const gravada = await banco
     .rpc("gravar_cotacao", {
-      p_negociacao: p.id,
+      p_negociacao: recebida.negociacao,
       // Sem autor: quem cotou foi o cliente. O tipo gerado não sabe que a coluna aceita nulo.
       p_autor: null as unknown as string,
-      p_chave_envio: p.id,
+      p_chave_envio: p.chave,
       p_data: data,
       p_retrato: retrato,
     })

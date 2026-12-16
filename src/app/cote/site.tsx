@@ -9,6 +9,7 @@ import { donoDoLink, vitrine, type PlanoDaVitrine } from "@/servidor/site";
 import { FormularioDoSite } from "./formulario";
 
 const PASSOS = [
+  { nome: "Deixe o seu contato", texto: "Nome, WhatsApp e o estado do veículo." },
   { nome: "Escolha o veículo", texto: "O valor vem da tabela FIPE do mês." },
   { nome: "Veja o preço na hora", texto: "Cada plano com a mensalidade, a adesão e o que está incluído." },
   { nome: "Feche pelo WhatsApp", texto: "Um vendedor já recebe a sua cotação e tira as dúvidas." },
@@ -43,7 +44,7 @@ export async function Site({ codigo }: { codigo: string | null }) {
             {dono && <p className="etiqueta etiqueta--faixa mb-4">Atendimento de {dono.nome}</p>}
             <h1 className="text-balance text-[36px]! leading-[1.08]! sm:text-[52px]!">Quanto custa proteger o seu veículo?</h1>
             <p className="mt-4 max-w-[44ch] text-[17px] text-linha">
-              Escolha o carro ou a moto e veja o preço de cada plano agora, com a proposta pronta para guardar.
+              Cote o seu carro ou a sua moto em um minuto e saia com a proposta pronta para guardar.
             </p>
           </div>
         </div>

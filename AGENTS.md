@@ -87,6 +87,8 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
   de uso.
 - **A página pública não aceita valor do cliente.** Ela manda os códigos da FIPE, e o servidor
   busca o preço e calcula. Veículo digitado nunca gera preço.
+- **Negociação do site pode estar sem veículo**, porque o contato é guardado antes. Quem precisa
+  do veículo passa por `comVeiculo()`, e a tela escreve `nomeDoVeiculo()`.
 - **Só `gravar_cotacao` escreve em `cotacoes`**, e só `mover_negociacao` muda a etapa.
 - **Depois de mexer em migration**, rode `npm run db:reset`, `npm run db:seed` e
   `npm run usuarios:teste`, e gere de novo o `src/servidor/banco.types.ts` com

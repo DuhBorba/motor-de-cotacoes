@@ -6,11 +6,11 @@ import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
 import { Dinheiro, Impresso } from "@/componentes/papel";
-import { ETAPAS, NOME_ETAPA, haQuanto, numeroCotacao, type Etapa } from "@/lib/formatos";
+import { ETAPAS, NOME_ETAPA, haQuanto, nomeDoVeiculo, numeroCotacao, type Etapa } from "@/lib/formatos";
 import { moverNegociacao } from "./acoes";
 
 export type Cartao = {
-  id: string; origem: string; cliente_nome: string; marca: string; modelo: string; etapa_desde: string;
+  id: string; origem: string; cliente_nome: string; marca: string | null; modelo: string | null; etapa_desde: string;
   motivo_perda: string | null; venda_mensalidade_centavos: number | null;
   perfis: { nome: string } | null;
   cotacoes: {
@@ -170,7 +170,7 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
         >
           {n.cliente_nome}
         </Link>
-        <span className="line-clamp-2 text-[13px] leading-snug text-texto">{n.marca} {n.modelo}</span>
+        <span className="line-clamp-2 text-[13px] leading-snug text-texto">{nomeDoVeiculo(n)}</span>
         {mostraVendas && n.perfis && (
           <span className="block text-[13px] text-texto">Com {n.perfis.nome}</span>
         )}

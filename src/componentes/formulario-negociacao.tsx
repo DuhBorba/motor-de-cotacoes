@@ -40,8 +40,8 @@ export function FormularioDaNegociacao({
   const [erros, setErros] = useState<ErrosDaNegociacao>({});
   const [falha, setFalha] = useState<string | null>(null);
   const [salvando, salvar] = useTransition();
-  // Na edição o veículo já existe: abre no modo digitado, com os dados na mão.
-  const [manual, setManual] = useState(Boolean(inicial));
+  // Com o veículo já preenchido, abre no modo digitado, com os dados na mão.
+  const [manual, setManual] = useState(Boolean(inicial?.marca));
   const [fipeCaiu, setFipeCaiu] = useState(false);
   const [marca, setMarca] = useState<Opcao | null>(null);
   const [modelo, setModelo] = useState<Opcao | null>(null);
@@ -136,7 +136,7 @@ export function FormularioDaNegociacao({
     salvar(async () => {
       const r = await aoSalvar(v);
       if (!r.ok) return setFalha(r.erro);
-      roteador.push(inicial ? `/negociacoes/${r.id}` : `/negociacoes/${r.id}/cotar`);
+      roteador.push(inicial?.marca ? `/negociacoes/${r.id}` : `/negociacoes/${r.id}/cotar`);
     });
   };
 

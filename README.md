@@ -4,8 +4,8 @@ Sistema de vendas para uma associação de proteção veicular. O vendedor cadas
 e o veículo, compara os planos com as tabelas de preço reais e manda a proposta pelo
 WhatsApp. O cliente abre no celular, sem login, e a negociação segue no funil até a venda.
 
-O cliente também pode cotar sozinho na página inicial. Ele vê os preços na hora, e a negociação
-cai na lista de um vendedor com os dados preenchidos.
+O cliente também pode cotar sozinho na página inicial. Ele deixa o contato, escolhe o veículo e vê
+os preços. O contato cai na lista de um vendedor já no primeiro passo, mesmo que ele não termine.
 
 A Via é uma marca fictícia, criada para este projeto.
 

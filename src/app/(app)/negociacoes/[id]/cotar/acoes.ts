@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hojeEmBrasilia } from "@/lib/formatos";
-import { cotar, type EntradaCotacao, type TipoVeiculo } from "@/motor";
+import { cotar, type EntradaCotacao } from "@/motor";
 import {
   bancoDaSessao, bancoDoServico, falha, falhaDoBanco, type Resposta,
 } from "@/servidor/banco";
 import { lerCatalogo } from "@/servidor/catalogo";
-import { montarRetrato } from "@/servidor/cotacao";
+import { comVeiculo, montarRetrato } from "@/servidor/cotacao";
 import { dentroDoLimite, exigirPessoa } from "@/servidor/sessao";
 
 const Pedido = z.object({
@@ -44,16 +44,18 @@ export async function gerarCotacao(pedido: PedidoDeCotacao): Promise<Resposta<{ 
 
   // A RLS garante que a negociação é da pessoa (ou que ela é administradora).
   const banco = await bancoDaSessao();
-  const { data: n } = await banco
+  const { data: achada } = await banco
     .from("negociacoes").select("*").eq("id", p.negociacao).maybeSingle();
-  if (!n) return falha("Negociação não encontrada.");
+  if (!achada) return falha("Negociação não encontrada.");
+  const n = comVeiculo(achada);
+  if (!n) return falha("Complete o veículo antes de cotar.");
 
   const entrada: EntradaCotacao = {
     data: p.data,
     // Quem vende cota sempre pela própria base. Só administrador escolhe outra.
     base: pessoa.papel === "admin" ? p.base : pessoa.base.id,
     uf: n.uf,
-    tipo: n.tipo as TipoVeiculo,
+    tipo: n.tipo,
     marca: n.marca,
     modelo: n.modelo,
     ano_modelo: n.ano_modelo,
