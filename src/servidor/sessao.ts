@@ -11,6 +11,8 @@ export type Pessoa = {
   email: string;
   whatsapp: string | null;
   papel: "admin" | "vendedor";
+  /** O fim do link pessoal, `/cote/<código>`. */
+  codigo_do_link: string;
   base: { id: string; nome: string };
 };
 
@@ -29,7 +31,7 @@ export const pessoaLogada = cache(async (): Promise<Pessoa | null> => {
     banco.auth.getUser(),
     banco
       .from("perfis")
-      .select("id, nome, email, whatsapp, papel, ativo, base_id, bases(nome)")
+      .select("id, nome, email, whatsapp, papel, ativo, codigo_do_link, base_id, bases(nome)")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -40,6 +42,7 @@ export const pessoaLogada = cache(async (): Promise<Pessoa | null> => {
     email: p.email,
     whatsapp: p.whatsapp,
     papel: p.papel === "admin" ? "admin" : "vendedor",
+    codigo_do_link: p.codigo_do_link,
     base: { id: p.base_id, nome: p.bases?.nome ?? p.base_id },
   };
 });

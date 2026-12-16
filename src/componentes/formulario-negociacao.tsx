@@ -10,6 +10,7 @@ import {
 import { normalizar, type TipoVeiculo } from "@/motor";
 import { Aviso, Campo } from "./basicos";
 import { Combo, type Opcao } from "./combo";
+import { consultar, useOpcoesDaFipe, type PrecoDaFipe } from "./fipe";
 import { BotaoEnviar, CampoReais } from "./interativos";
 
 type Valores = Omit<DadosDaNegociacao, "ano_modelo" | "valor_fipe_centavos" | "tipo"> & {
@@ -26,36 +27,6 @@ const TIPOS: { valor: TipoVeiculo; nome: string }[] = [
   { valor: "moto", nome: "Moto" },
   { valor: "caminhao", nome: "Caminhão" },
 ];
-
-async function consultar<T>(rota: string, filtros: Record<string, string>): Promise<T | null> {
-  try {
-    const r = await fetch(`${rota}?${new URLSearchParams(filtros)}`);
-    return r.ok ? ((await r.json()) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Busca uma lista da FIPE quando os filtros mudam. `null` nos filtros = não busca. */
-function useOpcoesDaFipe(filtros: Record<string, string> | null, aoFalhar: () => void) {
-  const chave = filtros ? JSON.stringify(filtros) : null;
-  const [lido, setLido] = useState<{ chave: string; opcoes: Opcao[] } | null>(null);
-  useEffect(() => {
-    if (!chave) return;
-    let atual = true;
-    consultar<{ opcoes: Opcao[] }>("/api/fipe", JSON.parse(chave)).then((r) => {
-      if (!atual) return;
-      if (r) setLido({ chave, opcoes: r.opcoes });
-      else aoFalhar();
-    });
-    return () => {
-      atual = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave]);
-  const pronto = lido !== null && lido.chave === chave;
-  return { opcoes: pronto ? lido.opcoes : [], carregando: chave !== null && !pronto };
-}
 
 export function FormularioDaNegociacao({
   inicial, aoSalvar, botao,
@@ -94,11 +65,12 @@ export function FormularioDaNegociacao({
   };
 
   const naFipe = !manual;
-  const marcas = useOpcoesDaFipe(naFipe ? { tipo: v.tipo } : null, semFipe);
+  const marcas = useOpcoesDaFipe("/api/fipe", naFipe ? { tipo: v.tipo } : null, semFipe);
   const modelos = useOpcoesDaFipe(
-    naFipe && marca ? { tipo: v.tipo, marca: marca.codigo } : null, semFipe,
+    "/api/fipe", naFipe && marca ? { tipo: v.tipo, marca: marca.codigo } : null, semFipe,
   );
   const anos = useOpcoesDaFipe(
+    "/api/fipe",
     naFipe && marca && modelo
       ? { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo }
       : null,
@@ -136,9 +108,7 @@ export function FormularioDaNegociacao({
     setAno(opcao);
     const anoLido = Number(opcao.codigo.split("-")[0]);
     mudar({ ano_modelo: anoLido, valor_fipe_centavos: null });
-    const r = await consultar<{
-      preco: { marca: string; modelo: string; ano: number; valor_fipe_centavos: number; referencia: string };
-    }>("/api/fipe", { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo, ano: opcao.codigo });
+    const r = await consultar<{ preco: PrecoDaFipe }>("/api/fipe", { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo, ano: opcao.codigo });
     if (!r) return semFipe();
     mudar({
       marca: r.preco.marca, modelo: r.preco.modelo, ano_modelo: r.preco.ano,

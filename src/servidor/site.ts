@@ -1,0 +1,46 @@
+import "server-only";
+
+import { unstable_cache } from "next/cache";
+import { NOME_DA_MARCA } from "@/componentes/marca";
+import { linkWhatsApp } from "@/lib/formatos";
+import { bancoDoServico } from "./banco";
+import { enderecoDoApp } from "./proposta";
+
+export type PlanoDaVitrine = {
+  id: string; nome: string; descricao: string; tipo: string;
+  desde_centavos: number; servicos: string[];
+};
+
+/** Planos da página pública. Cinco minutos de cópia: visita em massa não chega ao banco. */
+export const vitrine = unstable_cache(
+  async (): Promise<PlanoDaVitrine[]> => {
+    const { data, error } = await bancoDoServico().rpc("vitrine_do_site");
+    if (error) throw new Error(error.message);
+    return data as unknown as PlanoDaVitrine[];
+  },
+  ["vitrine-do-site"],
+  { revalidate: 300 },
+);
+
+export const CodigoDoLink = /^[0-9a-f]{8}$/;
+
+/** O link que o vendedor divulga. Quem cota por ele cai na lista desse vendedor. */
+export const linkParaCotar = (codigo: string) => `${enderecoDoApp()}/cote/${codigo}`;
+
+/** O primeiro contato com quem chegou pelo site, já escrito no WhatsApp do vendedor. */
+export const chamarClienteDoSite = (
+  n: { cliente_nome: string; cliente_celular: string; marca: string; modelo: string }, vendedor: string,
+) =>
+  linkWhatsApp(
+    n.cliente_celular,
+    `Olá, ${n.cliente_nome.split(" ")[0]}! Aqui é ${vendedor}, da ${NOME_DA_MARCA}. ` +
+      `Recebi o seu pedido de cotação do ${n.marca} ${n.modelo} pelo site. Posso ajudar com alguma dúvida?`,
+  );
+
+/** Quem divulgou o link. Só o primeiro nome sai para a página. */
+export async function donoDoLink(codigo: string): Promise<{ codigo: string; nome: string } | null> {
+  if (!CodigoDoLink.test(codigo)) return null;
+  const { data } = await bancoDoServico()
+    .from("perfis").select("nome").eq("codigo_do_link", codigo).eq("ativo", true).maybeSingle();
+  return data ? { codigo, nome: data.nome.split(" ")[0] } : null;
+}

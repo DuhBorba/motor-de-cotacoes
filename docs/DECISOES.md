@@ -10,7 +10,7 @@ ficaram de fora porque um site público com login e a marca real pareceria o sis
 número da proposta. Impressa, cabe em uma folha.
 
 **O funil é um varal de fichas.** O carimbo diz a situação de cada negociação. O amarelo
-aparece quando o cliente abriu a proposta, que é a hora de ligar.
+aparece quando o cliente cotou pelo site ou abriu a proposta, que é a hora de ligar.
 
 **Todos os planos aparecem já com preço.** O vendedor compara antes de escolher. Ele também
 pode gerar a proposta sem escolher nenhum e deixar a decisão para o cliente.
@@ -34,6 +34,19 @@ cotar de novo.
 **A proposta pública não mostra o telefone nem o e-mail do cliente.** O link pode ser
 repassado a qualquer pessoa.
 
+**O cliente cota sozinho e já sai com vendedor.** A página pública usa o mesmo motor e a mesma
+proposta da equipe, então o preço é igual. Quem atende é escolhido nesta ordem:
+
+1. o dono do link que o cliente abriu;
+2. o vendedor que já atende aquele WhatsApp, para dois não ligarem para a mesma pessoa;
+3. entre os que atendem o estado do veículo, quem está há mais tempo sem receber cliente do site.
+
+**O nome e o WhatsApp vêm antes do preço.** Sem o contato não existe negociação. O cliente precisa
+marcar que aceita ser chamado, e a data desse aceite fica gravada.
+
+**Veículo escrito pelo cliente não mostra preço.** O valor precisa vir da FIPE. Se ela estiver fora
+do ar, o pedido chega ao vendedor com o aviso para conferir.
+
 **Tela de Conferência.** Depois de mudar um preço, o administrador vê na hora se os 10 casos
 conhecidos continuam batendo.
 
@@ -51,8 +64,17 @@ repetidas. O desempate segue a regra do playbook e tem teste próprio.
 **O navegador não fala com o banco.** Tudo passa pelo servidor. Por isso nenhuma chave, nem a
 pública, vai para o navegador, e a página não consegue ler o cookie da sessão.
 
+**A página pública tem limites próprios.** São 10 cotações por hora para cada visitante e 300 por
+dia no total. Das 500 consultas diárias da FIPE, o site usa no máximo 300, e o resto fica para a
+equipe.
+
 ## O que ficou de fora
 
+- **Confirmar o WhatsApp do cliente por código.** Exigiria um serviço pago de mensagens. Um número
+  inventado chega à lista, e o vendedor marca como perdida.
+- **Avisar o vendedor fora do sistema** quando um cliente chega pelo site. Hoje ele vê no Início.
+- **Juntar pedidos repetidos.** O mesmo cliente que cota em dias diferentes abre uma negociação por
+  pedido, sempre com o mesmo vendedor.
 - **Recuperar a senha por e-mail.** O administrador gera uma senha nova em Usuários. Enviar
   e-mail exigiria um domínio próprio.
 - **Verificação em duas etapas**, recomendada para o administrador num uso real.

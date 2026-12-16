@@ -96,12 +96,20 @@ test("data antiga usa a tabela daquele dia (P08)", async ({ page }) => {
 });
 
 test("sem login, nada do sistema abre", async ({ page, request }) => {
-  for (const rota of ["/", "/negociacoes", "/cotacoes", "/configuracao/planos", "/perfil"]) {
+  // Na raiz, quem não entrou é cliente: vê a página de cotação.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/cote$/);
+  for (const rota of ["/negociacoes", "/cotacoes", "/configuracao/planos", "/perfil"]) {
     await page.goto(rota);
     await expect(page, rota).toHaveURL(/\/entrar$/);
   }
   expect((await request.get("/api/fipe?tipo=carro")).status()).toBe(401);
   expect((await request.get("/api/veiculos?tipo=carro")).status()).toBe(401);
+  // A consulta pública da FIPE só aceita carro e moto, e só código numérico.
+  for (const busca of ["tipo=caminhao", "tipo=carro&marca=../../x", "tipo=carro&marca=26&modelo=1%2F2"]) {
+    expect((await request.get(`/api/site/fipe?${busca}`)).status(), busca).toBe(400);
+  }
+  expect((await request.get("/cote/nao-existe")).status()).toBe(200); // link quebrado ainda atende
   const inexistente = await request.get("/p/00000000-0000-4000-8000-000000000000");
   expect(inexistente.status()).toBe(404);
 });

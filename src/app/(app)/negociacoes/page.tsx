@@ -23,7 +23,7 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
     const consulta = banco
       .from("negociacoes")
       .select(
-        "id, cliente_nome, marca, modelo, etapa_desde, motivo_perda, venda_mensalidade_centavos, " +
+        "id, origem, cliente_nome, marca, modelo, etapa_desde, motivo_perda, venda_mensalidade_centavos, " +
           "perfis(nome), cotacoes!cotacoes_negociacao_id_fkey(numero, status, valida_ate, mensalidade_centavos, proposta_visitas(total))",
         { count: "exact" },
       )

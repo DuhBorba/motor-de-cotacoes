@@ -10,6 +10,7 @@ import {
   linkWhatsApp, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
+import { chamarClienteDoSite } from "@/servidor/site";
 import { exigirPessoa } from "@/servidor/sessao";
 import { Anotacao, Etapas } from "./partes";
 
@@ -46,7 +47,11 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
       >
         <a
           className="botao botao--claro" target="_blank" rel="noreferrer"
-          href={linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)}
+          href={
+            n.origem === "site"
+              ? chamarClienteDoSite(n, pessoa.nome)
+              : linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)
+          }
         >
           <MessageCircle size={17} aria-hidden /> Conversar
         </a>
@@ -130,6 +135,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
                 ["Placa", placa(n.placa)],
                 ["Valor FIPE", reais(n.valor_fipe_centavos)],
                 ["Circula em", n.uf ? ESTADOS[n.uf] : "Não informado"],
+                ...(n.aceite_em ? [["Aceitou o contato em", dataHoraBr(n.aceite_em)]] : []),
               ].map(([nome, valor]) => (
                 <Linha key={nome} nome={nome}>
                   {nome === "Veículo" || nome === "E-mail" ? valor : <Impresso>{valor}</Impresso>}

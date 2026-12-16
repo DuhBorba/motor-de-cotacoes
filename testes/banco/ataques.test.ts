@@ -286,6 +286,104 @@ describe("usuário desativado", () => {
   });
 });
 
+describe("cliente que chega pelo site", () => {
+  const fone = () => `119${Math.floor(1e7 + Math.random() * 9e7)}`;
+  const codigoDe = async (p: Pessoa) =>
+    (await servico.from("perfis").select("codigo_do_link").eq("id", p.id).single()).data!.codigo_do_link;
+  const receber = (codigo = "", mudar: Record<string, unknown> = {}, id = randomUUID()) =>
+    servico.rpc("receber_do_site", {
+      p_id: id, p_codigo: codigo,
+      p_dados: { ...VEICULO, cliente_celular: fone(), digitado: false, ...mudar },
+    });
+
+  it("quem está logado não chama a função do site nem se passa por ele", async () => {
+    const funcao = await ana.banco.rpc("receber_do_site", { p_id: randomUUID(), p_codigo: "", p_dados: VEICULO });
+    expect(funcao.error?.code).toBe("42501");
+    expect((await anonimo.rpc("receber_do_site", { p_id: randomUUID(), p_codigo: "", p_dados: VEICULO })).error?.code).toBe("42501");
+    const agora = new Date().toISOString();
+    const criar = await ana.banco.from("negociacoes").insert({ ...VEICULO, origem: "site", aceite_em: agora });
+    expect(criar.error?.code).toBe("42501");
+    const id = await novaNegociacao(ana);
+    for (const mudanca of [{ origem: "site" }, { aceite_em: agora }]) {
+      const { error } = await ana.banco.from("negociacoes").update(mudanca).eq("id", id);
+      expect(error?.code, JSON.stringify(mudanca)).toBe("42501");
+    }
+    const link = await ana.banco.from("perfis").update({ codigo_do_link: "00000000" }).eq("id", ana.id);
+    expect(link.error?.code).toBe("42501");
+  });
+
+  it("sem o aceite do contato, nem a chave de serviço grava", async () => {
+    const { error } = await servico.from("negociacoes").insert({ ...VEICULO, vendedor_id: ana.id, origem: "site" });
+    expect(error?.code).toBe("23514");
+  });
+
+  it("o link pessoal vale mais que tudo, e só o dono vê o cliente", async () => {
+    const celular = fone();
+    expect((await receber(await codigoDe(beto), { cliente_celular: celular })).data).toBe(beto.id);
+    const id = randomUUID();
+    const { data } = await receber(await codigoDe(ana), { cliente_celular: celular }, id);
+    expect(data).toBe(ana.id);
+    const daAna = await ana.banco.from("negociacoes").select("origem, etapa, cliente_celular").eq("id", id).single();
+    expect(daAna.data).toEqual({ origem: "site", etapa: "novo_lead", cliente_celular: celular });
+    expect((await beto.banco.from("negociacoes").select("id").eq("id", id)).data).toEqual([]);
+  });
+
+  it("cliente que já tem vendedor volta para o mesmo", async () => {
+    const celular = fone();
+    await receber(await codigoDe(beto), { cliente_celular: celular });
+    for (let i = 0; i < 3; i++) {
+      expect((await receber("", { cliente_celular: celular })).data).toBe(beto.id);
+    }
+  });
+
+  it("três clientes no mesmo segundo caem em três vendedores", async () => {
+    await criarPessoa("vendedor");
+    const quem = await Promise.all([receber(), receber(), receber()]);
+    expect(quem.map((q) => q.error)).toEqual([null, null, null]);
+    expect(new Set(quem.map((q) => q.data)).size).toBe(3);
+  });
+
+  it("link de quem saiu cai na fila, e nunca em quem está desativado", async () => {
+    const saiu = await criarPessoa("vendedor");
+    const codigo = await codigoDe(saiu);
+    const celular = fone();
+    expect((await receber(codigo, { cliente_celular: celular })).data).toBe(saiu.id);
+    await servico.from("perfis").update({ ativo: false }).eq("id", saiu.id);
+    const { data, error } = await receber(codigo, { cliente_celular: celular });
+    expect(error).toBeNull();
+    expect(data).not.toBe(saiu.id);
+  });
+
+  it("enviar duas vezes cria um cliente só, e o id de outro não abre nada", async () => {
+    const [id, celular] = [randomUUID(), fone()];
+    const [a, b] = await Promise.all([
+      receber("", { cliente_celular: celular }, id), receber("", { cliente_celular: celular }, id),
+    ]);
+    expect(a.error ?? b.error).toBeNull();
+    expect(a.data).toBe(b.data);
+    expect((await receber("", {}, id)).error?.code).toBe("23505");
+    const { count } = await servico
+      .from("negociacoes").select("id", { count: "exact", head: true }).eq("id", id);
+    expect(count).toBe(1);
+  });
+
+  it("o preço da página é o menor das tabelas em vigor", async () => {
+    const { data } = await servico.rpc("vitrine_do_site");
+    const planos = data as { id: string; desde_centavos: number; servicos: string[] }[];
+    const menores = await comoDono((c) =>
+      c.query<{ plano_id: string; menor: number }>(
+        `select m.plano_id, min(m.centavos)::int as menor from faixa_mensalidades m
+           join faixas f on f.id = m.faixa_id join tabelas_preco t on t.id = f.tabela_id
+          where $1::date between t.vigente_de and coalesce(t.vigente_ate, 'infinity')
+          group by 1 order by 1`,
+        [hoje()],
+      ),
+    );
+    expect(planos.map((p) => [p.id, p.desde_centavos]).sort()).toEqual(menores.rows.map((m) => [m.plano_id, m.menor]));
+    for (const p of planos) expect(p.servicos.length, p.id).toBeGreaterThan(0);
+  });
+});
+
 describe("cotação é retrato", () => {
   it("nem a chave de serviço altera ou apaga", async () => {
     const id = await novaNegociacao(ana);

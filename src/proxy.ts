@@ -8,7 +8,9 @@ import { COOKIE_DA_SESSAO } from "@/lib/cookie-da-sessao";
  * O redirecionamento é conforto: cada página e cada action conferem de novo quem é a
  * pessoa, e o banco confere mais uma vez pela RLS.
  */
-const PUBLICAS = [/^\/entrar$/, /^\/p\/[^/]+$/];
+const PUBLICAS = [
+  /^\/entrar$/, /^\/p\/[^/]+$/, /^\/cote(\/[^/]+)?$/, /^\/api\/site\/fipe$/,
+];
 
 function politica(nonce: string): string {
   const dev = process.env.NODE_ENV === "development";
@@ -58,7 +60,8 @@ export async function proxy(pedido: NextRequest) {
       return NextResponse.json({ erro: "Entre para continuar." }, { status: 401 });
     }
     const destino = pedido.nextUrl.clone();
-    destino.pathname = "/entrar";
+    // Quem chega na raiz sem login é cliente: vê a página de cotação, que leva à entrada.
+    destino.pathname = caminho === "/" ? "/cote" : "/entrar";
     destino.search = "";
     return NextResponse.redirect(destino);
   }

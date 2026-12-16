@@ -3,12 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { hojeEmBrasilia } from "@/lib/formatos";
-import { acharTabela, cotar, type EntradaCotacao, type TipoVeiculo } from "@/motor";
+import { cotar, type EntradaCotacao, type TipoVeiculo } from "@/motor";
 import {
   bancoDaSessao, bancoDoServico, falha, falhaDoBanco, type Resposta,
 } from "@/servidor/banco";
 import { lerCatalogo } from "@/servidor/catalogo";
-import type { Retrato } from "@/servidor/retrato";
+import { montarRetrato } from "@/servidor/cotacao";
 import { dentroDoLimite, exigirPessoa } from "@/servidor/sessao";
 
 const Pedido = z.object({
@@ -80,30 +80,12 @@ export async function gerarCotacao(pedido: PedidoDeCotacao): Promise<Resposta<{ 
     return falha("A tabela de preços mudou enquanto você cotava. Recarregue para ver os valores novos.");
   }
 
-  const regional = catalogo.regionais.find((r) => r.id === resultado.regional);
-  const tabela = acharTabela(catalogo.tabelas, resultado.regional, p.data);
-  const base = catalogo.bases.find((b) => b.id === entrada.base);
-  const categoria = catalogo.categorias.find((c) => c.id === resultado.categoria);
-  if (!regional || !tabela || !base) return falha("Não deu para montar a cotação.");
-
-  const retrato: Retrato = {
-    versao: 1,
-    cotado_por: { id: pessoa.id, nome: pessoa.nome },
+  const retrato = montarRetrato({
+    catalogo, resultado, data: p.data, base: entrada.base, negociacao: n,
+    cotadoPor: { id: pessoa.id, nome: pessoa.nome },
     vendedor: { nome: dono?.nome ?? pessoa.nome, whatsapp: dono?.whatsapp ?? pessoa.whatsapp },
-    base: { id: base.id, nome: base.nome },
-    regional: { id: regional.id, nome: regional.nome },
-    tabela: {
-      id: tabela.id, nome: tabela.nome,
-      vigente_de: tabela.vigente_de, vigente_ate: tabela.vigente_ate,
-    },
-    categoria: categoria ? { id: categoria.id, nome: categoria.nome } : null,
-    cliente: { nome: n.cliente_nome, celular: n.cliente_celular, email: n.cliente_email },
-    veiculo: {
-      placa: n.placa, tipo: entrada.tipo, marca: n.marca, modelo: n.modelo,
-      ano_modelo: n.ano_modelo, valor_fipe_centavos: n.valor_fipe_centavos, uf: n.uf,
-    },
-    resultado,
-  };
+  });
+  if (!retrato) return falha("Não deu para montar a cotação.");
 
   const { data, error } = await bancoDoServico()
     .rpc("gravar_cotacao", {

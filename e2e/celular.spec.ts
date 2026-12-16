@@ -13,7 +13,7 @@ test("nenhuma tela rola para o lado no celular nem no notebook pequeno", async (
   await expect(page.getByText("Cotação gerada.")).toBeVisible();
   const cotacao = new URL(page.url()).pathname;
   const telas = [
-    "/", "/negociacoes", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
+    "/cote", "/", "/negociacoes", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
     cotar.replace(/\/cotar$/, "/editar"), cotacao, "/cotacoes", "/perfil",
     ...["regionais", "bases", "servicos", "adicionais", "planos", "planos/principal", "tabelas",
       "tabelas/sudeste-2026-09-30", "usuarios", "conferencia"].map((t) => `/configuracao/${t}`),

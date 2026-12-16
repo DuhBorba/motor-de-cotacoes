@@ -1,11 +1,14 @@
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
+import { Copiar } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import {
-  celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, numeroCotacao,
+  NOME_ETAPA, celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, numeroCotacao,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
 import { exigirPessoa } from "@/servidor/sessao";
+import { chamarClienteDoSite, linkParaCotar } from "@/servidor/site";
 
 type Resumo = {
   abertas: number; sem_cotacao: number; vendas_mes: number; vendas_hoje: number;
@@ -18,11 +21,16 @@ export default async function Inicio() {
   const banco = await bancoDaSessao();
   const hoje = hojeEmBrasilia();
 
-  const [resumoLido, leads, vistas, vencendo] = await Promise.all([
+  const [resumoLido, doSite, leads, vistas, vencendo] = await Promise.all([
     banco.rpc("resumo_do_inicio"),
     banco
+      .from("negociacoes")
+      .select("id, cliente_nome, cliente_celular, marca, modelo, criada_em, perfis(nome)", { count: "exact" })
+      .eq("origem", "site").in("etapa", ["novo_lead", "cotacao"])
+      .order("criada_em").limit(5),
+    banco
       .from("negociacoes").select("id, cliente_nome, cliente_celular, marca, modelo, criada_em")
-      .eq("etapa", "novo_lead").order("criada_em").limit(5),
+      .eq("etapa", "novo_lead").eq("origem", "vendedor").order("criada_em").limit(5),
     banco
       .from("proposta_visitas")
       .select("ultima_em, cotacoes!inner(numero, negociacao_id, negociacoes!cotacoes_negociacao_id_fkey!inner(id, cliente_nome, etapa))")
@@ -35,7 +43,7 @@ export default async function Inicio() {
       .in("negociacoes.etapa", ABERTAS)
       .order("valida_ate").limit(5),
   ]);
-  const erro = resumoLido.error ?? leads.error ?? vistas.error ?? vencendo.error;
+  const erro = resumoLido.error ?? doSite.error ?? leads.error ?? vistas.error ?? vencendo.error;
   if (erro) throw new Error(erro.message);
   const r = resumoLido.data as Resumo;
 
@@ -43,7 +51,7 @@ export default async function Inicio() {
     { nome: "Negociações abertas", valor: r.abertas, dica: r.sem_cotacao ? `${r.sem_cotacao} ainda sem cotação` : "Todas já cotadas", href: "/negociacoes" },
     { nome: "Propostas de hoje", valor: r.propostas_hoje, dica: `${r.propostas_mes} no mês`, href: "/cotacoes" },
     { nome: "Vendas de hoje", valor: r.vendas_hoje, dica: `${r.vendas_mes} no mês`, href: "/negociacoes" },
-    { nome: "Mensalidades vendidas no mês", valor: <Dinheiro centavos={r.mensalidades_mes} grande />, dica: r.perdidas_mes ? `${r.perdidas_mes} negociações perdidas no mês` : "Nenhuma perda no mês", href: "/negociacoes" },
+    { nome: "Mensalidades vendidas no mês", valor: <Dinheiro centavos={r.mensalidades_mes} grande />, dica: r.perdidas_mes ? `${r.perdidas_mes} ${r.perdidas_mes === 1 ? "negociação perdida" : "negociações perdidas"} no mês` : "Nenhuma perda no mês", href: "/negociacoes" },
   ];
 
   return (
@@ -52,8 +60,47 @@ export default async function Inicio() {
         titulo={`Olá, ${pessoa.nome.split(" ")[0]}`}
         sub={pessoa.papel === "admin" ? "O dia de toda a equipe." : "O seu dia de vendas."}
       >
+        <Copiar texto={linkParaCotar(pessoa.codigo_do_link)}>Copiar meu link</Copiar>
         <Link href="/negociacoes/nova" className="botao">Nova negociação</Link>
       </Cabecalho>
+
+      {!!doSite.data?.length && (
+        <section className="cartao mb-5 border-tinta!">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-3">
+            <h2>Chegaram pelo site</h2>
+            <span className="etiqueta etiqueta--faixa">
+              {doSite.count === 1 ? "1 esperando contato" : `${doSite.count} esperando contato`}
+            </span>
+          </div>
+          <ul className="picote pt-1">
+            {doSite.data.map((n) => (
+              <li key={n.id} className="flex items-center gap-3 border-t border-linha py-2 first:border-0">
+                <Link href={`/negociacoes/${n.id}`} className="-mx-2 min-w-0 grow rounded-campo px-2 py-1 hover:bg-chao">
+                  <span className="block truncate font-medium">{n.cliente_nome}</span>
+                  <span className="block truncate text-[13px] text-fraco">
+                    {n.marca} {n.modelo}{pessoa.papel === "admin" && n.perfis && `, com ${n.perfis.nome}`}
+                  </span>
+                </Link>
+                <span className="flex-none text-[13px] text-fraco max-sm:hidden">
+                  <Impresso>{haQuanto(n.criada_em, hoje)}</Impresso>
+                </span>
+                <a
+                  className="botao botao--claro botao--baixo flex-none" target="_blank" rel="noreferrer"
+                  href={chamarClienteDoSite(n, pessoa.nome)}
+                >
+                  <MessageCircle size={15} aria-hidden /> Chamar<span className="sr-only"> {n.cliente_nome}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="pt-2 text-[13px] text-fraco">
+            Falou com o cliente? Passe para {NOME_ETAPA.em_negociacao} e ele sai daqui.
+            {(doSite.count ?? 0) > doSite.data.length && (
+              <> Aqui estão os {doSite.data.length} mais antigos. <Link href="/negociacoes" className="elo">Ver todos no funil</Link></>
+            )}
+          </p>
+        </section>
+      )}
 
       <ul className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {numeros.map((n) => (

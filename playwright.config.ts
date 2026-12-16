@@ -19,10 +19,19 @@ export default defineConfig({
     channel: process.env.CI ? undefined : "msedge",
     screenshot: "only-on-failure",
   },
-  webServer: {
-    command: "npm run build && npm run start",
-    url: "http://localhost:3000/entrar",
-    reuseExistingServer: true,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: "node e2e/fipe-de-mentira.mjs",
+      url: "http://127.0.0.1:4010/cars/brands",
+      reuseExistingServer: true,
+    },
+    {
+      command: "npm run build && npm run start",
+      url: "http://localhost:3000/entrar",
+      reuseExistingServer: true,
+      timeout: 180_000,
+      // O manual mostra a FIPE de verdade. Os testes não dependem dela nem gastam a cota.
+      env: { FIPE_URL: process.env.MANUAL ? "" : "http://127.0.0.1:4010" },
+    },
+  ],
 });

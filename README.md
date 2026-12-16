@@ -4,6 +4,9 @@ Sistema de vendas para uma associação de proteção veicular. O vendedor cadas
 e o veículo, compara os planos com as tabelas de preço reais e manda a proposta pelo
 WhatsApp. O cliente abre no celular, sem login, e a negociação segue no funil até a venda.
 
+O cliente também pode cotar sozinho na página inicial. Ele vê os preços na hora, e a negociação
+cai na lista de um vendedor com os dados preenchidos.
+
 A Via é uma marca fictícia, criada para este projeto.
 
 **No ar:** https://via-cotacoes.vercel.app
@@ -40,7 +43,8 @@ npm run test:telas       # o caminho completo no navegador
 npm run typecheck && npm run lint
 ```
 
-`test:banco` e `test:telas` usam só o Supabase local e recusam outro endereço. No sistema,
+`test:banco` e `test:telas` usam só o Supabase local e recusam outro endereço. Feche o servidor
+da porta 3000 antes do `test:telas`: ele abre o próprio, com uma FIPE de mentira. No sistema,
 **Configuração > Conferência** refaz os 10 casos com o que está no banco naquele momento.
 
 ## Como está organizado
@@ -48,8 +52,8 @@ npm run typecheck && npm run lint
 | Pasta | O que tem |
 |---|---|
 | `src/motor` | as regras de cálculo, em funções puras, com valores em centavos inteiros |
-| `src/servidor` | sessão, leitura do catálogo, FIPE e proposta pública. Nada daqui vai para o navegador |
-| `src/app` | as telas e as ações de cada uma |
+| `src/servidor` | sessão, leitura do catálogo, FIPE, proposta pública e cotação pelo site. Nada daqui vai para o navegador |
+| `src/app` | as telas e as ações de cada uma. A página do cliente fica em `src/app/cote` |
 | `supabase/migrations` | tabelas, permissões e funções do banco |
 | `testes` e `e2e` | testes de banco e de navegador |
 

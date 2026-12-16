@@ -4,7 +4,8 @@ Do cliente à proposta em quatro passos. Dá para fazer tudo pelo celular.
 
 ## 1. Entre
 
-Use o e-mail e a senha que o administrador passou.
+O endereço do sistema abre na página em que o cliente cota sozinho. Para entrar, clique em
+**Área da equipe**, no alto, e use o e-mail e a senha que o administrador passou.
 
 ![Tela de entrada](manual/01-entrar.png)
 
@@ -52,14 +53,32 @@ Assim que o cliente abre o link, a cotação avisa.
 
 Cada negociação é uma ficha, com o número da última cotação e um carimbo. O carimbo amarelo
 **Cliente abriu** avisa que é a hora de ligar. Para mudar de etapa, use o botão **Mover** ou
-arraste no computador. Ao mover para
-**Venda**, você diz qual plano o cliente fechou. Ao mover para **Perdida**, conta o motivo.
+arraste no computador. Ao mover para **Venda**, você diz qual plano o cliente fechou. Ao mover para **Perdida**, conta o motivo.
 
 ![Funil com cinco etapas](manual/06-funil.png)
 
-O **Início** mostra quem abriu a proposta, quais vencem primeiro e quem ainda espera cotação.
+O **Início** mostra quem chegou pelo site, quem abriu a proposta, quais vencem primeiro e quem
+ainda espera cotação.
 
 ![Tela de início](manual/07-inicio.png)
+
+## O cliente também cota sozinho
+
+Em **Início**, clique em **Copiar meu link** e mande para o cliente, ou coloque nas suas redes.
+Ele escolhe o veículo, deixa o nome e o WhatsApp e vê os preços na hora, na mesma proposta que
+você manda.
+
+![Página em que o cliente cota sozinho](manual/10-cliente-cota-sozinho.png)
+
+A negociação aparece na sua lista com tudo preenchido e o carimbo amarelo **Veio do site**. No
+Início, o botão **Chamar** abre o WhatsApp com a primeira mensagem pronta. Depois da conversa,
+passe a ficha para **Em negociação**.
+
+Quem abre a página sem o link de ninguém também é atendido: volta para o vendedor que já cuida
+daquele WhatsApp ou vai para quem está há mais tempo sem receber cliente do site.
+
+Se a FIPE estiver fora do ar, o cliente escreve o veículo e não vê preço. Confira o modelo e o
+valor antes de cotar.
 
 ## O veículo saiu como fora da tabela?
 
