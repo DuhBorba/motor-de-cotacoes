@@ -1,7 +1,8 @@
 import { Check, X } from "lucide-react";
 import { Aviso, Cabecalho } from "@/componentes/basicos";
+import { LinkBotao } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
-import { dataBr } from "@/lib/formatos";
+import { dataBr, foraDaTabela } from "@/lib/formatos";
 import { cotar, diferencas, type EntradaCotacao, type ResultadoCotacao } from "@/motor";
 import { bancoDaSessao } from "@/servidor/banco";
 import { lerCatalogo } from "@/servidor/catalogo";
@@ -24,7 +25,7 @@ export default async function Pagina() {
     <>
       <Cabecalho
         titulo="Conferência"
-        sub="Roda agora, com as tabelas deste sistema, cotações de resultado conhecido. Use depois de mexer em preço, plano ou regional."
+        sub="Roda agora, com as tabelas deste sistema, cotações de resultado conhecido. Use depois de mexer em preço, plano ou regional. Para ver um caso na tela de cotar, clique em Repetir."
       />
       <div className="mb-4">
         {certos === casos.length ? (
@@ -37,7 +38,7 @@ export default async function Pagina() {
       </div>
       <section className="cartao">
         <table className="tabela tabela--fichas">
-          <thead><tr><th>Caso</th><th>Veículo</th><th>Data e estado</th><th>Resultado</th><th className="numero">Confere</th></tr></thead>
+          <thead><tr><th>Caso</th><th>Veículo</th><th>Data e estado</th><th>Resultado</th><th>Confere</th><th><span className="sr-only">Repetir</span></th></tr></thead>
           <tbody>
             {casos.map((c) => (
               <tr key={c.id}>
@@ -54,10 +55,15 @@ export default async function Pagina() {
                   <Resultado r={c.resultado} />
                   {c.erros.map((e) => <span key={e} className="block text-[13px] text-perigo">{e}</span>)}
                 </td>
-                <td className="numero">
+                <td>
                   {c.erros.length === 0
                     ? <span className="etiqueta etiqueta--certo"><Check size={14} aria-hidden /> Bate</span>
                     : <span className="etiqueta etiqueta--perigo"><X size={14} aria-hidden /> Não bate</span>}
+                </td>
+                <td className="numero">
+                  <LinkBotao href={`/negociacoes/nova?caso=${c.id}`} className="botao--claro botao--baixo">
+                    Repetir<span className="sr-only"> o caso {c.id} na tela</span>
+                  </LinkBotao>
                 </td>
               </tr>
             ))}
@@ -69,6 +75,9 @@ export default async function Pagina() {
 }
 
 function Resultado({ r }: { r: ResultadoCotacao }) {
+  if (r.status === "fora_da_tabela") {
+    return <>{foraDaTabela(r.motivo)}<span className="block text-[13px] text-fraco">Sem preço, e é o certo</span></>;
+  }
   if (r.status !== "ok") return <>{r.mensagem}</>;
   return (
     <>

@@ -129,10 +129,15 @@ export const NOME_ETAPA: Record<Etapa, string> = {
 };
 
 export const NOME_MOTIVO: Record<string, string> = {
-  nao_coberto: "Veículo sem cobertura",
+  nao_coberto: "Sem plano para esse veículo",
   ano_nao_coberto: "Ano não coberto",
   sem_faixa: "Sem tabela de preços",
   acima_do_teto: "Acima do teto",
+};
+/** "Fora da tabela: acima do teto". Para onde o motivo aparece sem uma coluna que o explique. */
+export const foraDaTabela = (motivo: string | null) => {
+  const nome = NOME_MOTIVO[motivo ?? ""];
+  return nome ? `Fora da tabela: ${nome.toLowerCase()}` : "Fora da tabela";
 };
 
 /** Quem chegou pelo site e parou no contato ainda não tem veículo. */

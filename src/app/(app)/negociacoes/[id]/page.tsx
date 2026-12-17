@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { Dinheiro, Impresso, Linha } from "@/componentes/papel";
 import {
-  ESTADOS, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia,
+  ESTADOS, anoModelo, celular, dataBr, dataHoraBr, foraDaTabela, hojeEmBrasilia,
   linkWhatsApp, nomeDoVeiculo, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -142,7 +142,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
                       {c.id === n.venda_cotacao_id ? (
                         <span className="etiqueta etiqueta--certo">Vendida</span>
                       ) : c.status !== "ok" ? (
-                        <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[c.motivo ?? ""]}</span>
+                        <span className="etiqueta etiqueta--perigo">{foraDaTabela(c.motivo)}</span>
                       ) : c.valida_ate < hoje ? (
                         <span className="etiqueta">Venceu em {dataBr(c.valida_ate)}</span>
                       ) : c.proposta_visitas ? (

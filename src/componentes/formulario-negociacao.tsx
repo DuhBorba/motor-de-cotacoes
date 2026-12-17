@@ -1,10 +1,10 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { Lock, Pencil, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Resposta } from "@/servidor/banco";
-import { ESTADOS, ZERO_KM, celular, soDigitos } from "@/lib/formatos";
+import { ESTADOS, ZERO_KM, celular, reais, soDigitos } from "@/lib/formatos";
 import {
   DadosDaNegociacao, errosDoFormulario, type ErrosDaNegociacao,
 } from "@/lib/negociacao";
@@ -13,6 +13,7 @@ import { Aviso, Campo } from "./basicos";
 import { Combo, type Opcao } from "./combo";
 import { consultar, useOpcoesDaFipe, type PrecoDaFipe } from "./fipe";
 import { BotaoEnviar, CampoReais } from "./interativos";
+import { Impresso } from "./papel";
 
 type Valores = Omit<DadosDaNegociacao, "ano_modelo" | "valor_fipe_centavos" | "tipo"> & {
   tipo: TipoVeiculo;
@@ -36,9 +37,11 @@ const NOME_DO_CAMPO: Record<keyof DadosDaNegociacao, string> = {
 const juntar = (nomes: string[]) => new Intl.ListFormat("pt-BR").format(nomes);
 
 export function FormularioDaNegociacao({
-  inicial, aoSalvar, botao,
+  inicial, aoSalvar, botao, depois,
 }: {
   inicial?: Valores;
+  /** Para onde ir depois de salvar. Sem isso, vai para a negociação. */
+  depois?: (id: string) => string;
   aoSalvar: (dados: unknown) => Promise<Resposta<{ id: string }>>;
   botao: string;
 }) {
@@ -53,7 +56,9 @@ export function FormularioDaNegociacao({
   const [marca, setMarca] = useState<Opcao | null>(null);
   const [modelo, setModelo] = useState<Opcao | null>(null);
   const [ano, setAno] = useState<Opcao | null>(null);
-  const [referencia, setReferencia] = useState<string | null>(null);
+  const [daFipe, setDaFipe] = useState<PrecoDaFipe | null>(null);
+  // O veículo continua o da FIPE, e só o valor passa a ser de quem digita.
+  const [outroValor, setOutroValor] = useState(false);
   const [sugestoes, setSugestoes] = useState<{ marcas: string[]; modelos: string[] }>({
     marcas: [], modelos: [],
   });
@@ -113,6 +118,8 @@ export function FormularioDaNegociacao({
   const escolherAno = async (opcao: Opcao) => {
     if (!marca || !modelo) return;
     setAno(opcao);
+    setDaFipe(null);
+    setOutroValor(false);
     const anoLido = Number(opcao.codigo.split("-")[0]);
     mudar({ ano_modelo: anoLido, valor_fipe_centavos: null });
     const r = await consultar<{ preco: PrecoDaFipe }>("/api/fipe", { tipo: v.tipo, marca: marca.codigo, modelo: modelo.codigo, ano: opcao.codigo });
@@ -121,7 +128,7 @@ export function FormularioDaNegociacao({
       marca: r.preco.marca, modelo: r.preco.modelo, ano_modelo: r.preco.ano,
       valor_fipe_centavos: r.preco.valor_fipe_centavos,
     });
-    setReferencia(r.preco.referencia);
+    setDaFipe(r.preco);
   };
 
   const estados = useMemo(
@@ -134,8 +141,8 @@ export function FormularioDaNegociacao({
   const comErro = lidoAgora.success ? {} : errosDoFormulario(lidoAgora.error);
   const presos = (Object.keys(NOME_DO_CAMPO) as (keyof Valores)[]).filter((c) => comErro[c]);
   const vazios = presos.filter((c) => v[c] === "" || v[c] === null);
-  const buscando = naFipe && ano !== null && v.valor_fipe_centavos === null;
-  const faltam = vazios.filter((c) => c !== "valor_fipe_centavos" || manual);
+  const buscando = naFipe && ano !== null && daFipe === null;
+  const faltam = vazios.filter((c) => c !== "valor_fipe_centavos" || manual || outroValor);
   const tortos = presos.filter((c) => !vazios.includes(c));
   const pendencia = [
     faltam.length > 0 && `Falta preencher: ${juntar(faltam.map((c) => NOME_DO_CAMPO[c]))}.`,
@@ -157,7 +164,7 @@ export function FormularioDaNegociacao({
     salvar(async () => {
       const r = await aoSalvar(v);
       if (!r.ok) return setFalha(r.erro);
-      roteador.push(inicial?.marca ? `/negociacoes/${r.id}` : `/negociacoes/${r.id}/cotar`);
+      roteador.push(depois ? depois(r.id) : `/negociacoes/${r.id}`);
     });
   };
 
@@ -207,6 +214,7 @@ export function FormularioDaNegociacao({
                   setMarca(null);
                   setModelo(null);
                   setAno(null);
+                  setOutroValor(false);
                 }}
               />
               <span>{t.nome}</span>
@@ -240,6 +248,8 @@ export function FormularioDaNegociacao({
                 setMarca(null);
                 setModelo(null);
                 setAno(null);
+                setDaFipe(null);
+                setOutroValor(false);
                 mudar(limparVeiculo);
               }}
             >
@@ -294,6 +304,7 @@ export function FormularioDaNegociacao({
                   setMarca(o);
                   setModelo(null);
                   setAno(null);
+                  setOutroValor(false);
                   mudar({ ...limparVeiculo, marca: o.nome });
                 }}
               />
@@ -305,6 +316,7 @@ export function FormularioDaNegociacao({
                 aoEscolher={(o) => {
                   setModelo(o);
                   setAno(null);
+                  setOutroValor(false);
                   mudar({ modelo: o.nome, ano_modelo: null, valor_fipe_centavos: null });
                 }}
               />
@@ -336,16 +348,32 @@ export function FormularioDaNegociacao({
             erro={manual || ano ? erros.valor_fipe_centavos : undefined}
             dica={
               manual ? undefined
-                : referencia && v.valor_fipe_centavos !== null
-                  ? `Tabela de ${referencia}. Para usar outro valor, digite o veículo à mão.`
-                  : "Aparece sozinho quando você escolhe o ano."
+                : outroValor && daFipe ? <Impresso>{`Digitado por você. A FIPE de ${daFipe.referencia} diz ${reais(daFipe.valor_fipe_centavos)}.`}</Impresso>
+                  : daFipe ? `Tabela de ${daFipe.referencia}.`
+                    : "Aparece sozinho quando você escolhe o ano."
             }
           >
             <CampoReais
-              id="valor_fipe_centavos" valor={v.valor_fipe_centavos} readOnly={!manual}
-              placeholder={ano && v.valor_fipe_centavos === null && !manual ? "Buscando..." : "0,00"}
+              id="valor_fipe_centavos" valor={v.valor_fipe_centavos} readOnly={!manual && !outroValor}
+              placeholder={buscando ? "Buscando..." : "0,00"}
               aoMudar={(valor_fipe_centavos) => mudar({ valor_fipe_centavos })}
             />
+            {!manual && ano && daFipe && (
+              <button
+                type="button" className="botao botao--claro botao--baixo justify-self-start"
+                onClick={() => {
+                  if (outroValor) mudar({ valor_fipe_centavos: daFipe.valor_fipe_centavos });
+                  else requestAnimationFrame(() => {
+                    const campo = document.getElementById("valor_fipe_centavos") as HTMLInputElement | null;
+                    campo?.focus();
+                    campo?.select();
+                  });
+                  setOutroValor(!outroValor);
+                }}
+              >
+                {outroValor ? <><Undo2 size={15} aria-hidden /> Voltar ao valor da FIPE</> : <><Pencil size={15} aria-hidden /> Usar outro valor</>}
+              </button>
+            )}
           </Campo>
         </div>
 
@@ -357,7 +385,8 @@ export function FormularioDaNegociacao({
               setMarca(null);
               setModelo(null);
               setAno(null);
-              setReferencia(null);
+              setDaFipe(null);
+              setOutroValor(false);
               if (manual) mudar(limparVeiculo);
             }}
           >

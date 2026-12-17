@@ -77,7 +77,7 @@ test("imagens do manual", async ({ page, browser }) => {
   await escolherEm(page, "Marca", "hyundai", "Hyundai");
   await escolherEm(page, "Modelo", "creta att", "Creta Attitude 1.6 16V Flex Aut.");
   await escolherEm(page, "Ano do modelo", "2018", "2018");
-  await page.getByText(/Tabela de .+ Para usar outro valor/).waitFor();
+  await page.getByRole("button", { name: "Usar outro valor" }).waitFor();
   await foto(page, "02-cliente-e-veiculo");
   await page.getByRole("button", { name: "Ver planos e preços" }).click();
 
