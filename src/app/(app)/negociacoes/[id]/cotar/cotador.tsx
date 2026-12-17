@@ -8,7 +8,7 @@ import { Aviso, Campo } from "@/componentes/basicos";
 import { Comparacao } from "@/componentes/comparacao";
 import { BotaoEnviar, CampoReais } from "@/componentes/interativos";
 import { Conta, Dinheiro, Impresso, Linha, Recibo } from "@/componentes/papel";
-import { NOME_MOTIVO, dataBr, porcento, reais } from "@/lib/formatos";
+import { dataBr, foraDaTabela, porcento, reais } from "@/lib/formatos";
 import {
   CUPONS, cotar, type Catalogo, type EntradaCotacao, type PlanoCotado, type ResultadoOk,
 } from "@/motor";
@@ -21,7 +21,7 @@ type Veiculo = Pick<
 type Cupom = (typeof CUPONS)[number] | null;
 
 export function Cotador({
-  negociacao, editar, catalogo, hoje, base: basePropria, escolheBase, vendida, veiculo,
+  negociacao, editar, catalogo, hoje, base: basePropria, escolheBase, vendida, veiculo, caso,
 }: {
   negociacao: string;
   editar: string;
@@ -31,14 +31,16 @@ export function Cotador({
   escolheBase: boolean;
   vendida: boolean;
   veiculo: Veiculo;
+  /** Caso da Conferência sendo repetido: a tela já abre com as escolhas dele. */
+  caso?: Pick<EntradaCotacao, "data" | "base" | "plano" | "adicionais" | "adesoes" | "cupom_pct">;
 }) {
   const roteador = useRouter();
-  const [data, setData] = useState(hoje);
-  const [base, setBase] = useState(basePropria);
-  const [plano, setPlano] = useState<string | null>(null);
-  const [adicionais, setAdicionais] = useState<Record<string, string[]>>({});
-  const [adesoes, setAdesoes] = useState<Record<string, number>>({});
-  const [cupom, setCupom] = useState<Cupom>(null);
+  const [data, setData] = useState(caso?.data ?? hoje);
+  const [base, setBase] = useState(caso?.base ?? basePropria);
+  const [plano, setPlano] = useState<string | null>(caso?.plano ?? null);
+  const [adicionais, setAdicionais] = useState(() => soPreenchidos(caso?.adicionais));
+  const [adesoes, setAdesoes] = useState(() => soPreenchidos(caso?.adesoes));
+  const [cupom, setCupom] = useState<Cupom>(CUPONS.find((c) => c === caso?.cupom_pct) ?? null);
   // Uma chave por cotação: dois cliques gravam uma só. Depois de gravar, troca.
   const [chave, setChave] = useState(() => crypto.randomUUID());
   const [erro, setErro] = useState<string | null>(null);
@@ -103,14 +105,17 @@ export function Cotador({
         {r.status === "fora_da_tabela" && (
           <section className="cartao grid gap-3">
             <span className="etiqueta etiqueta--perigo justify-self-start">
-              {NOME_MOTIVO[r.motivo]}
+              {foraDaTabela(r.motivo)}
             </span>
             <h2 className="text-[20px]">{r.mensagem}</h2>
             <p className="max-w-[60ch] text-texto">
               {r.motivo === "acima_do_teto" && r.teto_centavos !== null
                 ? `O teto é de ${reais(r.teto_centavos)} e esse veículo vale ${reais(veiculo.valor_fipe_centavos)}. Não existe cotar pelo teto.`
-                : "Se a marca, o modelo ou o ano estiverem errados, corrija e cote de novo."}{" "}
-              Você pode gravar mesmo assim, para ficar registrado que o cliente procurou.
+                : "Se a marca, o modelo ou o ano estiverem errados, corrija e cote de novo."}
+            </p>
+            <p className="max-w-[60ch] text-texto">
+              Não é erro: a tabela não tem preço para esse veículo. Grave assim mesmo, para ficar
+              registrado que o cliente procurou.
             </p>
             <Link href={editar} className="elo justify-self-start">Corrigir os dados do veículo</Link>
           </section>
@@ -169,7 +174,7 @@ export function Cotador({
             {r.status === "ok" ? (
               <Resumo r={r} plano={escolhido} />
             ) : (
-              <p className="picote pt-3 text-texto">Sem planos para esse veículo nessa data.</p>
+              <p className="picote pt-3 text-texto">{r.status === "erro" ? "Falta corrigir um dado para calcular." : "Sem preço: nenhum plano atende esse veículo nessa data."}</p>
             )}
           </Recibo>
           {erro && <Aviso tipo="perigo">{erro}</Aviso>}
@@ -218,6 +223,9 @@ export function Cotador({
     </div>
   );
 }
+
+const soPreenchidos = <T,>(de?: Record<string, T | null | undefined> | null) =>
+  Object.fromEntries(Object.entries(de ?? {}).filter((par): par is [string, T] => par[1] != null));
 
 const nomeDaTabela = (c: Catalogo, id: string) =>
   (c.tabelas.find((t) => t.id === id)?.nome ?? id).replace(/\s+—\s+/g, ", ");

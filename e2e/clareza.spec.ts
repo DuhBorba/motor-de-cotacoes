@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { CRETA, ROTA_DA_FIPE, entrar, novaNegociacao } from "./apoio";
+import { reais } from "../src/lib/formatos.ts";
 
 /** A tela diz o que falta e o que fazer agora, antes de a pessoa errar o clique. */
 const unico = (nome: string) => `${nome} ${Date.now().toString(36)}`;
@@ -122,4 +124,64 @@ test("a proposta mostra lado a lado o que um plano cobre e o outro não", async 
   await proposta.setViewportSize({ width: 1280, height: 900 });
   const pdf = await proposta.pdf({ preferCSSPageSize: true, format: "A4", path: FOTOS && `${FOTOS}/comparar.pdf` });
   expect(pdf.toString("latin1").match(/\/Type\s*\/Page(?!s)/g), "impressa, cabe em uma folha").toHaveLength(1);
+});
+
+test("dá para trocar o valor da FIPE sem perder o veículo, e voltar", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  await page.goto("/negociacoes/nova");
+  await page.getByLabel("Nome").fill(unico("Cliente do Outro Valor"));
+  await page.getByLabel("Celular com WhatsApp").fill("11955550142");
+  await page.getByLabel("Estado onde circula").selectOption({ label: "São Paulo" });
+  for (const [campo, opcao] of [["Marca", "BMW"], ["Modelo", /^X2 SDRIVE/], ["Ano do modelo", "2021 Flex"]] as const) {
+    await page.getByLabel(campo, { exact: true }).click();
+    await page.getByRole("option", { name: opcao }).click();
+  }
+  const valor = page.getByLabel("Valor FIPE");
+  await expect(valor).toHaveValue("167.368,00");
+  await expect(valor).not.toBeEditable();
+
+  await page.getByRole("button", { name: "Usar outro valor" }).click();
+  await expect(valor).toBeFocused();
+  await valor.fill("140.000,00");
+  await expect(page.getByText(/Digitado por você\. A FIPE de dezembro de 2026 diz/)).toContainText("R$ 167.368,00");
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/outro-valor.png`, fullPage: true });
+  await page.getByRole("button", { name: "Voltar ao valor da FIPE" }).click();
+  await expect(valor).toHaveValue("167.368,00");
+  await expect(valor).not.toBeEditable();
+
+  // O valor digitado é o que cota: 140 mil cabe na tabela, e o da FIPE passa do teto.
+  await page.getByRole("button", { name: "Usar outro valor" }).click();
+  await valor.fill("140.000,00");
+  await page.getByRole("button", { name: "Ver planos e preços" }).click();
+  await expect(page.getByRole("region", { name: "Plano Principal" })).toBeVisible();
+});
+
+test("cada caso da Conferência se repete na tela e dá o mesmo resultado", async ({ page }) => {
+  test.setTimeout(120_000);
+  const { casos } = JSON.parse(readFileSync("docs/teste/dados.json", "utf8")).casos_de_conferencia;
+  await entrar(page, "ADMIN");
+  for (const caso of casos) {
+    await page.goto("/configuracao/conferencia");
+    await page.getByRole("link", { name: `Repetir o caso ${caso.id} na tela` }).click();
+    await page.getByRole("button", { name: "Ver planos e preços" }).click();
+    await expect(page.getByText(`Caso ${caso.id} da Conferência.`)).toBeVisible();
+    await expect(page.getByLabel("Data da cotação")).toHaveValue(caso.entrada.data);
+    if (FOTOS) await page.screenshot({ path: `${FOTOS}/caso-${caso.id}.png`, fullPage: true });
+    if (caso.esperado.status === "ok") {
+      for (const p of caso.esperado.planos) {
+        await expect(page.getByRole("region", { name: new RegExp(`^Plano ${p.plano}$`, "i") }))
+          .toContainText(`${reais(p.mensalidade_final_centavos)} por mês`);
+      }
+    } else {
+      await expect(page.getByText(caso.id === "P06"
+        ? "Fora da tabela: acima do teto" : "Fora da tabela: sem plano para esse veículo")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Gravar fora da tabela" })).toBeEnabled();
+    }
+  }
+});
+
+test("o vendedor não abre um caso da Conferência pelo endereço", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  await page.goto("/negociacoes/nova?caso=P06");
+  await expect(page.getByLabel("Nome")).toHaveValue("");
 });

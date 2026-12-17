@@ -13,7 +13,7 @@ O endereço do sistema abre na página em que o cliente cota sozinho. Para entra
 
 Clique em **Nova negociação**. Preencha o nome e o celular do cliente, o estado onde o
 veículo circula, a marca, o modelo e o ano. O valor FIPE aparece sozinho e não muda.
-Para usar outro valor, clique em **Digitar o veículo à mão**: os dados continuam preenchidos.
+Para usar outro valor, clique em **Usar outro valor**, embaixo do campo: o veículo continua escolhido.
 
 O estado importa: é ele que define a tabela de preços.
 
@@ -101,11 +101,11 @@ valor antes de cotar.
 
 ## O veículo saiu como fora da tabela?
 
-A tela diz o motivo:
+Não é erro: é a tabela que não tem preço para ele. A tela diz o motivo:
 
 | O que aparece | O que fazer |
 |---|---|
-| Veículo sem cobertura | confira a marca e o modelo, que precisam estar como na FIPE |
+| Sem plano para esse veículo | confira a marca e o modelo, que precisam estar como na FIPE |
 | Ano não coberto | confira o ano do modelo: algumas marcas só entram a partir de um ano |
 | Acima do teto | o valor FIPE passa do limite da categoria. Grave mesmo assim, para ficar registrado |
 | Sem tabela de preços | ainda não há preço para esse tipo de veículo, como caminhão |
@@ -122,6 +122,7 @@ tabela**. Ela nasce como cópia da atual, com a data de início que você escolh
 ![Faixas de preço de uma tabela](manual/08-tabela-de-precos.png)
 
 Depois de mudar preço, abra **Conferência**. Ela refaz 10 cotações conhecidas e mostra o que
-passou a dar diferente.
+passou a dar diferente. Para ver um caso na tela de cotar, com tudo preenchido, clique em
+**Repetir** na linha dele.
 
 ![Conferência com 10 de 10 casos corretos](manual/09-conferencia.png)

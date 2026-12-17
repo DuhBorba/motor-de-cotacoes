@@ -4,11 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   normalizar,
   type Catalogo,
+  type EntradaCotacao,
   type Faixa,
   type ListaDeVeiculos,
   type Participacao,
 } from "@/motor";
 import type { Database } from "./banco.types";
+import type { Pessoa } from "./sessao";
 
 export type Banco = SupabaseClient<Database>;
 
@@ -168,6 +170,16 @@ export async function lerCatalogo(
     })),
     listas_de_veiculos: listas,
   };
+}
+
+/** Um caso da Conferência, para repetir na tela. Só o administrador chega aqui. */
+export async function lerCaso(
+  banco: Banco, pessoa: Pessoa, id: string | string[] | undefined,
+): Promise<{ id: string; titulo: string; entrada: EntradaCotacao } | null> {
+  if (pessoa.papel !== "admin" || typeof id !== "string") return null;
+  const { data } = await banco
+    .from("casos_conferencia").select("id, titulo, entrada").eq("id", id).maybeSingle();
+  return data && { ...data, entrada: data.entrada as unknown as EntradaCotacao };
 }
 
 type PlanoDoBanco = {

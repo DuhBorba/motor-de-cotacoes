@@ -7,7 +7,7 @@ import { Aviso, Cabecalho, Passos } from "@/componentes/basicos";
 import { Copiar } from "@/componentes/interativos";
 import { Barras, Conta, Dinheiro, Impresso, Linha, Recibo } from "@/componentes/papel";
 import {
-  ESTADOS, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia, numeroCotacao,
+  ESTADOS, anoModelo, celular, dataBr, dataHoraBr, foraDaTabela, hojeEmBrasilia, numeroCotacao,
   placa, porcento, reais,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -49,7 +49,7 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
             {vencida ? `Venceu em ${dataBr(c.valida_ate)}` : `Válida até ${dataBr(c.valida_ate)}`}
           </span>
         ) : (
-          <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[resultado.motivo]}</span>
+          <span className="etiqueta etiqueta--perigo">{foraDaTabela(resultado.motivo)}</span>
         )}
       </Cabecalho>
       {nova && resultado.status === "ok" && <Passos atual={3} />}
