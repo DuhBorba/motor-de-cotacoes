@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Aviso, Campo } from "@/componentes/basicos";
+import { Comparacao } from "@/componentes/comparacao";
 import { BotaoEnviar, CampoReais } from "@/componentes/interativos";
 import { Conta, Dinheiro, Impresso, Linha, Recibo } from "@/componentes/papel";
 import { NOME_MOTIVO, dataBr, porcento, reais } from "@/lib/formatos";
@@ -138,7 +139,7 @@ export function Cotador({
             >
               {r.planos.map((p) => (
                 <CartaoDoPlano
-                  key={p.plano} plano={p} outros={r.planos.filter((o) => o !== p)}
+                  key={p.plano} plano={p} lista={r.planos.length === 1}
                   adesao={adesoes[p.plano] ?? null}
                   aoEscolher={() => setPlano(p.plano)}
                   aoMarcar={(a, sim) => marcar(p.plano, a, sim)}
@@ -153,6 +154,7 @@ export function Cotador({
                 />
               ))}
             </div>
+            {r.planos.length > 1 && <section className="cartao"><Comparacao planos={r.planos} /></section>}
           </>
         )}
       </div>
@@ -249,22 +251,17 @@ function Resumo({ r, plano }: { r: ResultadoOk; plano: PlanoCotado | undefined }
 }
 
 function CartaoDoPlano({
-  plano: p, outros, adesao, aoEscolher, aoMarcar, aoCombinar,
+  plano: p, lista, adesao, aoEscolher, aoMarcar, aoCombinar,
 }: {
   plano: PlanoCotado;
-  outros: PlanoCotado[];
+  /** Com um plano só, os serviços ficam no cartão. Com mais, quem mostra é a comparação. */
+  lista: boolean;
   adesao: number | null;
   aoEscolher: () => void;
   aoMarcar: (adicional: string, sim: boolean) => void;
   aoCombinar: (centavos: number | null) => void;
 }) {
-  const [todos, setTodos] = useState(false);
   const cheio = p.mensalidade_original_centavos + p.adicionais_centavos;
-  // O que este plano tem e o outro não é o que decide a venda: fica marcado.
-  const soAqui = (s: PlanoCotado["servicos"][number]) =>
-    outros.length > 0 &&
-    outros.every((o) => !o.servicos.some((x) => x.nome === s.nome && x.detalhe === s.detalhe));
-  const visiveis = todos ? p.servicos : p.servicos.slice(0, 6);
   const conflitado = (a: PlanoCotado["adicionais"][number]) =>
     !a.marcado &&
     p.adicionais.some(
@@ -339,26 +336,22 @@ function CartaoDoPlano({
         />
       </Campo>
 
-      <div className="picote pt-3">
-        <h3 className="mb-1"><span className="numeros">{p.servicos.length}</span> serviços incluídos</h3>
-        <ul>
-          {visiveis.map((s) => (
-            <li key={s.nome} className="flex items-start gap-2 py-1.5">
-              <Check size={16} aria-hidden className="mt-0.5 flex-none" />
-              <span className="grow">
-                {s.nome}
-                {s.detalhe && <span className="block text-[13px] text-fraco">{s.detalhe}</span>}
-                {soAqui(s) && <span className="etiqueta mt-1 block! w-fit">Só neste plano</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {p.servicos.length > 6 && (
-          <button type="button" className="elo mt-1 text-sm" onClick={() => setTodos(!todos)}>
-            {todos ? "Mostrar menos" : `Ver mais ${p.servicos.length - 6} serviços`}
-          </button>
-        )}
-      </div>
+      {lista && (
+        <div className="picote pt-3">
+          <h3 className="mb-1"><span className="numeros">{p.servicos.length}</span> serviços incluídos</h3>
+          <ul>
+            {p.servicos.map((s) => (
+              <li key={s.nome} className="flex items-start gap-2 py-1.5">
+                <Check size={16} aria-hidden className="mt-0.5 flex-none" />
+                <span className="grow">
+                  {s.nome}
+                  {s.detalhe && <span className="block text-[13px] text-fraco">{s.detalhe}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

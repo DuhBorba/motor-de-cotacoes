@@ -2,6 +2,7 @@ import { Check, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Aviso } from "@/componentes/basicos";
+import { Comparacao } from "@/componentes/comparacao";
 import { Marca, NOME_DA_MARCA, Topo } from "@/componentes/marca";
 import { Barras, Dinheiro, Impresso, Linha } from "@/componentes/papel";
 import {
@@ -78,11 +79,15 @@ export default async function Proposta({ params }: PageProps<"/p/[token]">) {
           <section className={`picote grid items-start gap-5 pt-5 ${resultado.planos.length > 1 ? "md:grid-cols-2 print:grid-cols-2" : ""}`}>
             {resultado.planos.map((plano) => (
               <Plano
-                key={plano.plano} plano={plano}
+                key={plano.plano} plano={plano} lista={resultado.planos.length === 1}
                 quero={vencida ? null : falar(`Olá! Quero fechar o plano ${plano.nome} da proposta nº ${numero}, do ${veiculo}.`)}
               />
             ))}
           </section>
+
+          {resultado.planos.length > 1 && (
+            <div className="picote pt-5"><Comparacao planos={resultado.planos} /></div>
+          )}
 
           <section className="nao-quebra picote grid gap-x-12 gap-y-3 pt-4 sm:grid-cols-2">
             <Taxa nome="Adesão" valor={adesao(resultado.planos)} extra="Paga uma vez só, na entrada." />
@@ -158,11 +163,11 @@ function Servico({ s }: { s: PlanoCotado["servicos"][number] }) {
   );
 }
 
-function Plano({ plano: p, quero }: { plano: PlanoCotado; quero: string | null }) {
+/** `lista`: com um plano só, os serviços ficam no cartão. Com mais, quem mostra é a comparação. */
+function Plano({ plano: p, quero, lista }: { plano: PlanoCotado; quero: string | null; lista: boolean }) {
   const marcados = p.adicionais.filter((a) => a.marcado);
   const desconto =
     p.mensalidade_original_centavos + p.adicionais_centavos - p.mensalidade_final_centavos;
-  const resto = p.servicos.slice(6);
   return (
     <section
       aria-label={`Plano ${p.nome}`}
@@ -174,7 +179,7 @@ function Plano({ plano: p, quero }: { plano: PlanoCotado; quero: string | null }
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[24px]">{p.nome}</h2>
-        {p.selecionado && <span className="etiqueta etiqueta--faixa">Escolhido</span>}
+        {p.selecionado && <span className="etiqueta etiqueta--faixa flex-none">Escolhido</span>}
       </div>
       <p className="text-texto">{p.descricao}</p>
       <p className="mt-4 text-texto">
@@ -193,16 +198,10 @@ function Plano({ plano: p, quero }: { plano: PlanoCotado; quero: string | null }
           </ul>
         </div>
       )}
-      <h3 className="mt-4">O que está incluído</h3>
-      <ul className="mt-1">{p.servicos.slice(0, 6).map((s) => <Servico key={s.nome} s={s} />)}</ul>
-      {resto.length > 0 && (
+      {lista && (
         <>
-          <details className="nao-imprime pt-1">
-            <summary className="-my-1.5 py-1.5 font-semibold">e mais {resto.length} serviços</summary>
-            <ul className="mt-2">{resto.map((s) => <Servico key={s.nome} s={s} />)}</ul>
-          </details>
-          {/* No papel não há o que clicar: a lista sai inteira. */}
-          <ul className="so-imprime hidden">{resto.map((s) => <Servico key={s.nome} s={s} />)}</ul>
+          <h3 className="mt-4">O que está incluído</h3>
+          <ul className="mt-1">{p.servicos.map((s) => <Servico key={s.nome} s={s} />)}</ul>
         </>
       )}
       {quero && (

@@ -78,3 +78,48 @@ test("a negociação manda a proposta no próprio passo, para o celular corrigid
   await linha.getByRole("link", { name: /^Abrir/ }).click();
   await expect(page.getByRole("region", { name: "Plano Principal" })).toContainText("Vendido");
 });
+
+test("a proposta mostra lado a lado o que um plano cobre e o outro não", async ({ page, browser }) => {
+  await entrar(page, "VENDEDOR");
+  await novaNegociacao(page, unico("Cliente que Compara"), CRETA);
+  const naCotacao = page.getByRole("region", { name: "O que muda de um plano para o outro" });
+  await expect(naCotacao.getByRole("row", { name: /^Carro reserva/ })).toContainText("Não inclui");
+  // Marcou o adicional: deixa de faltar, e a tela diz que é adicional.
+  const essencial = page.getByRole("region", { name: "Plano Essencial" });
+  await essencial.getByLabel(/Carro reserva: \+15 dias/).check();
+  await expect(naCotacao.getByRole("row", { name: /^Carro reserva/ })).toContainText("+15 diasAdicional");
+  await essencial.getByLabel(/Carro reserva: \+15 dias/).uncheck();
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/comparar-cotar.png`, fullPage: true });
+  await page.getByRole("button", { name: "Gerar cotação" }).click();
+  const link = (await page.getByRole("link", { name: "Ver a proposta" }).getAttribute("href")) ?? "";
+
+  const proposta = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await proposta.goto(link);
+  const muda = proposta.getByRole("region", { name: "O que muda de um plano para o outro" });
+  await expect(muda.getByRole("row")).toHaveCount(7);
+  for (const [linha, doEssencial, doPrincipal] of [
+    [/^Carro reserva/, "Não inclui", "Até 30 dias"],
+    [/^Vidro lateral/, "Não inclui", "50%"],
+    [/^Terceiros/, "Até R$30.000,00 de prejuízo", "Até R$100.000,00 de prejuízo"],
+  ] as const) {
+    const celulas = muda.getByRole("row", { name: linha }).getByRole("cell");
+    await expect(celulas).toHaveText([doEssencial, doPrincipal]);
+  }
+  const comuns = proposta.getByRole("region", { name: "Os dois planos têm" });
+  await expect(comuns.getByRole("listitem")).toHaveCount(15);
+  if (FOTOS) await proposta.screenshot({ path: `${FOTOS}/comparar-1280.png`, fullPage: true });
+
+  // No celular os planos continuam lado a lado, sem rolar para os lados.
+  for (const width of [390, 320]) {
+    await proposta.setViewportSize({ width, height: 800 });
+    const [um, outro] = await muda.getByRole("row", { name: /^Terceiros/ }).locator("td")
+      .evaluateAll((tds) => tds.map((td) => td.getBoundingClientRect().top));
+    expect(um).toBe(outro);
+    const sobra = await proposta.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sobra, `${width}px`).toBeLessThanOrEqual(0);
+    if (FOTOS) await proposta.screenshot({ path: `${FOTOS}/comparar-${width}.png`, fullPage: true });
+  }
+  await proposta.setViewportSize({ width: 1280, height: 900 });
+  const pdf = await proposta.pdf({ preferCSSPageSize: true, format: "A4", path: FOTOS && `${FOTOS}/comparar.pdf` });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page(?!s)/g), "impressa, cabe em uma folha").toHaveLength(1);
+});

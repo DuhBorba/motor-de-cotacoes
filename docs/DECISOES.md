@@ -6,6 +6,11 @@
 cliente e a do vendedor. O "i" do logo é a linha do meio da pista. O nome e o logo da Liga
 ficaram de fora porque um site público com login e a marca real pareceria o sistema oficial.
 
+**Os planos se comparam pelo que muda.** A proposta e a tela de cotar mostram primeiro o que um plano
+tem e o outro não. O que é igual aparece uma vez. O cadastro não diz que dois serviços são o mesmo com
+limites diferentes, então `src/lib/comparar.ts` junta os parecidos pelo nome. Cada plano mostra sempre
+o próprio texto, e o que não acha par fica sozinho na linha.
+
 **A proposta é um recibo.** Tem número, validade, a conta aberta e um código de barras com o
 número da proposta. Impressa, cabe em uma folha.
 
