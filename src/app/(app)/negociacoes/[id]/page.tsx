@@ -1,7 +1,7 @@
-import { FileText, Flag, MessageCircle, Pencil, StickyNote, UserPlus, Eye } from "lucide-react";
+import { ChevronRight, Eye, FileText, Flag, MessageCircle, Pencil, Send, StickyNote, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LinkBotao } from "@/componentes/interativos";
+import { Copiar, LinkBotao } from "@/componentes/interativos";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
@@ -11,6 +11,8 @@ import {
   linkWhatsApp, nomeDoVeiculo, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
+import { linkDaProposta, mensagemDaProposta } from "@/servidor/proposta";
+import { lerRetrato } from "@/servidor/retrato";
 import { chamarClienteDoSite } from "@/servidor/site";
 import { exigirPessoa } from "@/servidor/sessao";
 import { Anotacao, Etapas } from "./partes";
@@ -24,7 +26,8 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const banco = await bancoDaSessao();
-  const [{ data: n }, { data: cotacoes }, { data: eventos }] = await Promise.all([
+  const hoje = hojeEmBrasilia();
+  const [{ data: n }, { data: cotacoes }, { data: eventos }, { data: proposta }] = await Promise.all([
     banco.from("negociacoes").select("*, perfis(nome)").eq("id", id.data).maybeSingle(),
     banco
       .from("cotacoes")
@@ -33,15 +36,37 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
     banco
       .from("negociacao_eventos").select("id, tipo, texto, criado_em, perfis(nome)")
       .eq("negociacao_id", id.data).order("id", { ascending: false }).limit(50),
+    // A última proposta que ainda vale: é ela que se manda.
+    banco
+      .from("cotacoes").select("numero, token, retrato, proposta_visitas(total)")
+      .eq("negociacao_id", id.data).eq("status", "ok").gte("valida_ate", hoje)
+      .order("numero", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (!n) notFound();
-  const hoje = hojeEmBrasilia();
   const etapa = n.etapa as Etapa;
   const andamento = {
     temVeiculo: n.marca !== null,
     temCotacao: Boolean(cotacoes?.length),
     validade: cotacoes?.filter((c) => c.status === "ok").map((c) => c.valida_ate).sort().at(-1) ?? null,
+    abriu: Boolean(proposta?.proposta_visitas),
   };
+  const valor = (c: { id: string; mensalidade_centavos: number | null }) =>
+    c.id === n.venda_cotacao_id ? n.venda_mensalidade_centavos : c.mensalidade_centavos;
+  const aberta = etapa !== "venda" && etapa !== "perdida";
+  // Um botão cheio por vez: o do próximo passo.
+  const horaDeChamar = aberta && etapa !== "em_negociacao" && andamento.abriu;
+  const chamar = (
+    <a
+      className={`botao ${horaDeChamar ? "" : "botao--claro"}`} target="_blank" rel="noreferrer"
+      href={
+        n.origem === "site"
+          ? chamarClienteDoSite(n, pessoa.nome)
+          : linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)
+      }
+    >
+      <MessageCircle size={17} aria-hidden /> Chamar no WhatsApp
+    </a>
+  );
 
   return (
     <>
@@ -50,25 +75,41 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
         titulo={n.cliente_nome}
         sub={pessoa.papel === "admin" ? `Negociação de ${n.perfis?.nome ?? "outra pessoa"}.` : undefined}
       >
-        <a
-          className="botao botao--claro" target="_blank" rel="noreferrer"
-          href={
-            n.origem === "site"
-              ? chamarClienteDoSite(n, pessoa.nome)
-              : linkWhatsApp(n.cliente_celular, `Olá, ${n.cliente_nome.split(" ")[0]}! `)
-          }
-        >
-          <MessageCircle size={17} aria-hidden /> Conversar
-        </a>
-        {etapa !== "venda" && (
-          <LinkBotao href={`/negociacoes/${n.id}/cotar`}>
-            {cotacoes?.length ? "Nova cotação" : n.marca ? "Cotar" : "Completar o veículo"}
-          </LinkBotao>
+        {!horaDeChamar && chamar}
+        {etapa !== "venda" && (proposta || etapa === "perdida") && (
+          <LinkBotao href={`/negociacoes/${n.id}/cotar`} className="botao--claro">Nova cotação</LinkBotao>
         )}
       </Cabecalho>
 
       <section className="cartao mb-4 grid gap-3">
-        <Etapas id={n.id} cliente={n.cliente_nome} atual={etapa} andamento={andamento} hoje={hoje} />
+        <Etapas id={n.id} cliente={n.cliente_nome} atual={etapa} andamento={andamento} hoje={hoje}>
+          {aberta && (
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              {horaDeChamar && chamar}
+              {proposta ? (
+                <>
+                  <a
+                    className={`botao ${etapa === "em_negociacao" || andamento.abriu ? "botao--claro" : ""}`}
+                    target="_blank" rel="noreferrer"
+                    href={mensagemDaProposta(lerRetrato(proposta.retrato), proposta.numero, proposta.token, n)}
+                  >
+                    <Send size={16} aria-hidden /> {andamento.abriu ? "Enviar a proposta de novo" : "Enviar a proposta"}
+                  </a>
+                  <Copiar texto={linkDaProposta(proposta.token)}>Copiar link</Copiar>
+                </>
+              ) : (
+                <>
+                  <LinkBotao href={`/negociacoes/${n.id}/cotar`}>
+                    {cotacoes?.length ? "Cotar de novo" : n.marca ? "Ver planos e cotar" : "Completar o veículo"}
+                  </LinkBotao>
+                  {andamento.temCotacao && andamento.validade === null && (
+                    <LinkBotao href={`/negociacoes/${n.id}/editar`} className="botao--claro">Corrigir o veículo</LinkBotao>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </Etapas>
         {etapa === "perdida" && <p className="text-fraco">Motivo: {n.motivo_perda}.</p>}
         {etapa === "venda" && n.venda_mensalidade_centavos !== null && n.venda_adesao_centavos !== null && (
           <p>
@@ -86,19 +127,21 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
               <ul className="-mx-2">
                 {cotacoes.map((c) => (
                   <li key={c.id} className="border-t border-linha first:border-0">
-                    <Link href={`/cotacoes/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-campo px-2 py-3 hover:bg-chao">
+                    <Link href={`/cotacoes/${c.id}`} className="relative flex flex-wrap items-center gap-x-4 gap-y-1 rounded-campo py-3 pl-2 pr-9 hover:bg-chao">
                       <span className="grow">
                         <span className="numeros text-[17px] font-bold">{numeroCotacao(c.numero)}</span>
                         <span className="block text-[13px] text-fraco"><Impresso>{dataHoraBr(c.criada_em)}</Impresso></span>
                       </span>
                       {c.status === "ok" && (
                         <span>
-                          {c.mensalidade_centavos !== null
-                            ? <><Dinheiro centavos={c.mensalidade_centavos} className="font-bold" /> por mês</>
+                          {valor(c) !== null
+                            ? <><Dinheiro centavos={valor(c)!} className="font-bold" /> por mês</>
                             : "Plano a escolher"}
                         </span>
                       )}
-                      {c.status !== "ok" ? (
+                      {c.id === n.venda_cotacao_id ? (
+                        <span className="etiqueta etiqueta--certo">Vendida</span>
+                      ) : c.status !== "ok" ? (
                         <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[c.motivo ?? ""]}</span>
                       ) : c.valida_ate < hoje ? (
                         <span className="etiqueta">Venceu em {dataBr(c.valida_ate)}</span>
@@ -107,18 +150,16 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
                       ) : (
                         <span className="etiqueta">Até {dataBr(c.valida_ate)}</span>
                       )}
+                      <ChevronRight size={18} aria-hidden className="absolute inset-y-0 right-2 my-auto text-fraco" />
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
               <Vazio titulo="Ainda sem cotação">
-                <p className="mb-4">
-                  {n.marca
-                    ? "Veja os planos que servem para esse veículo."
-                    : "O cliente deixou o contato no site e parou antes de escolher o veículo."}
-                </p>
-                <LinkBotao href={`/negociacoes/${n.id}/cotar`}>{n.marca ? "Cotar" : "Completar o veículo"}</LinkBotao>
+                {n.marca
+                  ? "Quando você gerar a cotação, ela aparece aqui."
+                  : "O cliente deixou o contato no site e parou antes de escolher o veículo."}
               </Vazio>
             )}
           </section>

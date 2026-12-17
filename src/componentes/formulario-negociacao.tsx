@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Resposta } from "@/servidor/banco";
@@ -27,6 +28,12 @@ const TIPOS: { valor: TipoVeiculo; nome: string }[] = [
   { valor: "moto", nome: "Moto" },
   { valor: "caminhao", nome: "Caminhão" },
 ];
+
+const NOME_DO_CAMPO: Record<keyof DadosDaNegociacao, string> = {
+  cliente_nome: "nome", cliente_celular: "celular", cliente_email: "e-mail", uf: "estado", placa: "placa",
+  tipo: "tipo", marca: "marca", modelo: "modelo", ano_modelo: "ano", valor_fipe_centavos: "valor FIPE",
+};
+const juntar = (nomes: string[]) => new Intl.ListFormat("pt-BR").format(nomes);
 
 export function FormularioDaNegociacao({
   inicial, aoSalvar, botao,
@@ -121,6 +128,20 @@ export function FormularioDaNegociacao({
     () => Object.entries(ESTADOS).sort((a, b) => a[1].localeCompare(b[1], "pt-BR")),
     [],
   );
+
+  // O que ainda segura o botão, dito antes do clique.
+  const lidoAgora = DadosDaNegociacao.safeParse(v);
+  const comErro = lidoAgora.success ? {} : errosDoFormulario(lidoAgora.error);
+  const presos = (Object.keys(NOME_DO_CAMPO) as (keyof Valores)[]).filter((c) => comErro[c]);
+  const vazios = presos.filter((c) => v[c] === "" || v[c] === null);
+  const buscando = naFipe && ano !== null && v.valor_fipe_centavos === null;
+  const faltam = vazios.filter((c) => c !== "valor_fipe_centavos" || manual);
+  const tortos = presos.filter((c) => !vazios.includes(c));
+  const pendencia = [
+    faltam.length > 0 && `Falta preencher: ${juntar(faltam.map((c) => NOME_DO_CAMPO[c]))}.`,
+    tortos.length > 0 && `Confira: ${juntar(tortos.map((c) => NOME_DO_CAMPO[c]))}.`,
+    buscando && "Buscando o valor FIPE.",
+  ].filter(Boolean).join(" ");
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -347,10 +368,17 @@ export function FormularioDaNegociacao({
 
       <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-2">
         {falha && <div className="grow basis-72"><Aviso tipo="perigo">{falha}</Aviso></div>}
+        {pendencia && <p id="pendencia" className="grow basis-72 text-texto">{pendencia}</p>}
         <button type="button" className="botao botao--claro" onClick={() => roteador.back()}>
           Cancelar
         </button>
-        <BotaoEnviar enviando={salvando}>{botao}</BotaoEnviar>
+        {/* Apagado, mas não morto: quem clica mesmo assim é levado ao campo que falta. */}
+        <BotaoEnviar
+          enviando={salvando} className={pendencia && !salvando ? "botao--falta" : ""}
+          aria-describedby={pendencia ? "pendencia" : undefined}
+        >
+          {pendencia && <Lock size={15} aria-hidden />}{botao}
+        </BotaoEnviar>
       </div>
     </form>
   );

@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
 import { Copiar, LinkBotao } from "@/componentes/interativos";
@@ -60,7 +60,7 @@ export default async function Inicio() {
         titulo={`Olá, ${pessoa.nome.split(" ")[0]}`}
         sub={pessoa.papel === "admin" ? "O dia de toda a equipe." : "O seu dia de vendas."}
       >
-        <Copiar texto={linkParaCotar(pessoa.codigo_do_link)}>Copiar meu link</Copiar>
+        <Copiar texto={linkParaCotar(pessoa.codigo_do_link)}>Copiar meu link de cotação</Copiar>
         <LinkBotao href="/negociacoes/nova">Nova negociação</LinkBotao>
       </Cabecalho>
 
@@ -88,13 +88,14 @@ export default async function Inicio() {
                   className="botao botao--claro botao--baixo flex-none" target="_blank" rel="noreferrer"
                   href={chamarClienteDoSite(n, pessoa.nome)}
                 >
-                  <MessageCircle size={15} aria-hidden /> Chamar<span className="sr-only"> {n.cliente_nome}</span>
+                  <MessageCircle size={15} aria-hidden />
+                  <span>Chamar<span className="max-sm:hidden"> no WhatsApp</span><span className="sr-only"> {n.cliente_nome}</span></span>
                 </a>
               </li>
             ))}
           </ul>
           <p className="pt-2 text-[13px] text-fraco">
-            Falou com o cliente? Passe para {NOME_ETAPA.em_negociacao} e ele sai daqui.
+            Clique no nome para abrir. O cliente sai daqui quando você passa para {NOME_ETAPA.em_negociacao}.
             {(doSite.count ?? 0) > doSite.data.length && (
               <> Aqui estão os {doSite.data.length} mais antigos. <Link href="/negociacoes" className="elo">Ver todos no funil</Link></>
             )}
@@ -139,7 +140,7 @@ export default async function Inicio() {
             );
           })}
         </Lista>
-        <Lista titulo="Leads esperando cotação" vazio="Nenhum lead parado. Bom trabalho.">
+        <Lista titulo="Clientes esperando cotação" vazio="Nenhum cliente parado. Bom trabalho.">
           {leads.data?.map((n) => (
             <Linha
               key={n.id} href={`/negociacoes/${n.id}/cotar`} nome={n.cliente_nome}
@@ -170,11 +171,12 @@ function Linha({ href, nome, texto, lado, urgente, titulo }: {
   return (
     <li className="border-t border-linha first:border-0">
       <Link href={href} title={titulo} className="flex items-center justify-between gap-3 rounded-campo px-2 py-2.5 hover:bg-chao">
-        <span>
+        <span className="min-w-0 grow">
           <span className="block truncate font-medium">{nome}</span>
           <span className="block truncate text-[13px] text-fraco">{texto}</span>
         </span>
         <span className={`flex-none text-[13px] ${urgente ? "font-bold text-perigo" : "text-fraco"}`}><Impresso>{lado}</Impresso></span>
+        <ChevronRight size={16} aria-hidden className="-ml-1.5 flex-none text-fraco" />
       </Link>
     </li>
   );

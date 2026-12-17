@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Aviso, Cabecalho } from "@/componentes/basicos";
+import { Aviso, Cabecalho, Passos } from "@/componentes/basicos";
 import { Copiar } from "@/componentes/interativos";
 import { Barras, Conta, Dinheiro, Impresso, Linha, Recibo } from "@/componentes/papel";
 import {
@@ -22,7 +22,9 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const { data: c } = await (await bancoDaSessao())
-    .from("cotacoes").select("*, proposta_visitas(primeira_em, ultima_em, total)")
+    .from("cotacoes").select(
+      "*, proposta_visitas(primeira_em, ultima_em, total), negociacoes!cotacoes_negociacao_id_fkey(cliente_nome, cliente_celular, venda_cotacao_id, venda_plano_id)",
+    )
     .eq("id", id.data).maybeSingle();
   if (!c) notFound();
 
@@ -31,6 +33,7 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
   const nova = (await searchParams).nova === "1";
   const vencida = c.valida_ate < hojeEmBrasilia();
   const visita = c.proposta_visitas;
+  const vendida = c.negociacoes.venda_cotacao_id === c.id;
 
   return (
     <>
@@ -39,7 +42,9 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
         titulo={`Cotação nº ${numeroCotacao(c.numero)}`}
         sub={<><Impresso>{`Gerada em ${dataHoraBr(c.criada_em)}`}</Impresso> por {r.cotado_por.nome}.</>}
       >
-        {resultado.status === "ok" ? (
+        {vendida ? (
+          <span className="etiqueta etiqueta--certo">Vendida</span>
+        ) : resultado.status === "ok" ? (
           <span className={`etiqueta ${vencida ? "etiqueta--perigo" : "etiqueta--certo"}`}>
             {vencida ? `Venceu em ${dataBr(c.valida_ate)}` : `Válida até ${dataBr(c.valida_ate)}`}
           </span>
@@ -47,6 +52,7 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
           <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[resultado.motivo]}</span>
         )}
       </Cabecalho>
+      {nova && resultado.status === "ok" && <Passos atual={3} />}
 
       {resultado.status === "ok" ? (
         <section className="cartao mb-4 grid gap-4">
@@ -55,7 +61,7 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
             {!vencida && (
               <a
                 className="botao" target="_blank" rel="noreferrer"
-                href={mensagemDaProposta(r, c.numero, c.token)}
+                href={mensagemDaProposta(r, c.numero, c.token, c.negociacoes)}
               >
                 <MessageCircle size={18} aria-hidden /> Enviar no WhatsApp
               </a>
@@ -129,7 +135,9 @@ export default async function Pagina({ params, searchParams }: PageProps<"/cotac
                     <h2 className="text-[19px]">{p.nome}</h2>
                     <p className="miudo">Via do vendedor</p>
                   </div>
-                  {p.selecionado && <span className="etiqueta etiqueta--faixa">Escolhido</span>}
+                  {vendida
+                    ? p.plano === c.negociacoes.venda_plano_id && <span className="etiqueta etiqueta--certo">Vendido</span>
+                    : p.selecionado && <span className="etiqueta etiqueta--faixa">Escolhido</span>}
                 </div>
                 <div className="picote pt-2"><Conta plano={p} cupom={resultado.cupom_pct} /></div>
                 <dl className="conta picote mt-3 pt-2">

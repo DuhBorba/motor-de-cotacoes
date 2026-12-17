@@ -17,6 +17,8 @@ Para usar outro valor, clique em **Digitar o veículo à mão**: os dados contin
 
 O estado importa: é ele que define a tabela de preços.
 
+Enquanto faltar alguma coisa, o botão **Ver planos e preços** fica apagado, e a tela diz o que falta.
+
 ![Cliente e veículo preenchidos](manual/02-cliente-e-veiculo.png)
 
 Se a FIPE estiver fora do ar, clique em **Digitar o veículo à mão** e escreva o modelo como
@@ -39,7 +41,8 @@ Depois de gerada, a cotação não muda mais. Para outro valor, gere uma nova na
 
 ## 4. Mande a proposta
 
-Clique em **Enviar no WhatsApp**. A conversa abre com a mensagem pronta e o link.
+Clique em **Enviar no WhatsApp**. A conversa abre com a mensagem pronta e o link. Se deixar para
+depois, abra a negociação: o botão **Enviar a proposta** fica logo abaixo das etapas.
 
 ![Cotação gerada, com o botão do WhatsApp](manual/04-enviar-a-proposta.png)
 
@@ -58,7 +61,8 @@ arraste no computador. Ao mover para **Venda**, você diz qual plano o cliente f
 
 ![Funil com cinco etapas](manual/06-funil.png)
 
-Dentro da negociação, as etapas aparecem em ordem, com setas, e a tela diz qual é o próximo passo.
+Dentro da negociação, as etapas aparecem em ordem, com setas. A tela diz qual é o próximo passo e
+mostra o botão dele: cotar, enviar a proposta ou chamar o cliente.
 O que ainda não dá para escolher fica apagado, com um cadeado. Passe o mouse por cima para ver o motivo.
 
 ![Etapas da negociação, com o próximo passo](manual/11-etapas.png)
@@ -70,7 +74,7 @@ ainda espera cotação.
 
 ## O cliente também cota sozinho
 
-Em **Início**, clique em **Copiar meu link** e mande para o cliente, ou coloque nas suas redes.
+Em **Início**, clique em **Copiar meu link de cotação** e mande para o cliente, ou coloque nas suas redes.
 Ele deixa o nome, o WhatsApp e o estado, escolhe o veículo e vê os preços na hora, na mesma
 proposta que você manda.
 

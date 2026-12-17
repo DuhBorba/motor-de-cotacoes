@@ -51,7 +51,7 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
 
   return (
     <>
-      <Cabecalho titulo="Funil" sub="Mude a etapa pelo botão Mover. No computador, também dá para arrastar a ficha.">
+      <Cabecalho titulo="Funil" sub="Clique na ficha para abrir. Mude de etapa pelo botão Mover ou arrastando.">
         {pessoa.papel === "admin" && <FiltroDeVendas equipe={equipe} atual={filtro ?? ""} />}
         <LinkBotao href="/negociacoes/nova">Nova negociação</LinkBotao>
       </Cabecalho>

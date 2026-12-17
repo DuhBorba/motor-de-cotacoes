@@ -241,6 +241,9 @@ function Resumo({ r, plano }: { r: ResultadoOk; plano: PlanoCotado | undefined }
         </Linha>
         <Linha nome="Rastreador">{r.cobra_rastreador ? "Obrigatório" : "Não exige"}</Linha>
       </dl>
+      <p className="dica mt-1">
+        A adesão é paga uma vez, na entrada. A participação, só se houver um evento, como batida ou roubo.
+      </p>
     </>
   );
 }
@@ -345,8 +348,8 @@ function CartaoDoPlano({
               <span className="grow">
                 {s.nome}
                 {s.detalhe && <span className="block text-[13px] text-fraco">{s.detalhe}</span>}
+                {soAqui(s) && <span className="etiqueta mt-1 block! w-fit">Só neste plano</span>}
               </span>
-              {soAqui(s) && <span className="etiqueta flex-none">Só aqui</span>}
             </li>
           ))}
         </ul>

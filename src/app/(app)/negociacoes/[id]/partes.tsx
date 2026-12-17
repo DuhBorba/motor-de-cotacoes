@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronRight, Lock } from "lucide-react";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { BotaoEnviar, Correndo } from "@/componentes/interativos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
@@ -10,8 +10,10 @@ import { ETAPAS, NOME_ETAPA, type Etapa } from "@/lib/formatos";
 import { anotar, moverNegociacao } from "../acoes";
 
 /** O caminho da negociação, com setas. O que ainda não dá para escolher já aparece apagado. */
-export function Etapas({ id, cliente, atual, andamento, hoje }: {
+export function Etapas({ id, cliente, atual, andamento, hoje, children }: {
   id: string; cliente: string; atual: Etapa; andamento: Andamento; hoje: string;
+  /** Os botões do próximo passo. */
+  children?: ReactNode;
 }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -58,6 +60,7 @@ export function Etapas({ id, cliente, atual, andamento, hoje }: {
         })}
       </div>
       {passo && <p><b className="font-semibold">Próximo passo:</b> {passo}</p>}
+      {children}
       {erro && <Aviso tipo="perigo">{erro}</Aviso>}
       <JanelaDeEtapa pedido={pedido} aoFechar={() => setPedido(null)} />
     </>
@@ -66,8 +69,12 @@ export function Etapas({ id, cliente, atual, andamento, hoje }: {
 
 export function Anotacao({ id }: { id: string }) {
   const [resposta, acao, enviando] = useActionState(anotar, null);
+  const [pronto, setPronto] = useState(false);
   return (
-    <form action={acao} className="grid gap-2">
+    <form
+      action={acao} className="grid gap-2"
+      onInput={(e) => setPronto(e.currentTarget.checkValidity())} onReset={() => setPronto(false)}
+    >
       <input type="hidden" name="negociacao" value={id} />
       <label htmlFor="texto" className="sr-only">Anotação</label>
       <textarea
@@ -75,7 +82,12 @@ export function Anotacao({ id }: { id: string }) {
         placeholder="O que ficou combinado com o cliente?"
       />
       {resposta && !resposta.ok && <Aviso tipo="perigo">{resposta.erro}</Aviso>}
-      <BotaoEnviar enviando={enviando} className="botao--claro botao--baixo justify-self-end">Anotar</BotaoEnviar>
+      <BotaoEnviar
+        enviando={enviando} disabled={!pronto} title={pronto ? undefined : "Escreva a anotação primeiro"}
+        className="botao--claro botao--baixo justify-self-end"
+      >
+        Anotar
+      </BotaoEnviar>
     </form>
   );
 }

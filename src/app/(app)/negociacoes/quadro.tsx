@@ -171,7 +171,7 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
   n: Cartao; etapa: Etapa; hoje: string; mostraVendas: boolean; children: ReactNode;
 }) {
   const cot = n.cotacoes[0];
-  const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "S/N") ?? [];
+  const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "") ?? [];
   const [carimbo, tipo] = situacao(n, etapa, hoje);
   const valor = etapa === "venda" ? n.venda_mensalidade_centavos : cot?.mensalidade_centavos;
   return (
@@ -181,12 +181,14 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
       }`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="miudo">Cotação</span>
+        <span className="miudo">{cot ? "Cotação" : "Cliente"}</span>
         {children}
       </div>
-      <p className="numeros text-[32px] font-bold leading-[0.9]">
-        <span className="font-normal text-contorno">{zeros}</span>{numero}
-      </p>
+      {cot && (
+        <p className="numeros text-[32px] font-bold leading-[0.9]">
+          <span className="font-normal text-contorno">{zeros}</span>{numero}
+        </p>
+      )}
       <span className={`etiqueta etiqueta--${tipo} max-w-full justify-self-start whitespace-normal!`}>
         <span className="line-clamp-2 break-words">{carimbo}</span>
       </span>
@@ -212,7 +214,7 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
             {etapa === "venda" && <span className="text-[13px] text-texto"> por mês</span>}
           </span>
         ) : (
-          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : "Sem valor"}</span>
+          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : cot || etapa === "perdida" ? "Sem valor" : n.marca ? "Falta cotar" : "Falta o veículo"}</span>
         )}
         <span className="text-[13px] text-texto"><Impresso>{haQuanto(n.etapa_desde, hoje)}</Impresso></span>
       </p>

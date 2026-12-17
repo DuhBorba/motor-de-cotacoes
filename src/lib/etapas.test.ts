@@ -28,4 +28,6 @@ it("sempre diz o próximo passo, menos na venda fechada", () => {
     for (const e of ETAPAS) expect(proximoPasso(e, a, HOJE) === null, e).toBe(e === "venda");
   }
   expect(proximoPasso("novo_lead", { ...SEM, temVeiculo: false }, HOJE)).toContain("Complete o veículo");
+  expect(proximoPasso("cotacao", VALIDA, HOJE)).toContain("Envie a proposta");
+  expect(proximoPasso("cotacao", { ...VALIDA, abriu: true }, HOJE)).toContain("chame agora");
 });

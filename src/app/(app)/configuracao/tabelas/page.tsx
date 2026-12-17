@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
 import { Impresso } from "@/componentes/papel";
@@ -48,7 +49,7 @@ export default async function Pagina() {
                   <li key={t.id} className="border-t border-linha first:border-0">
                     <Link
                       href={`/configuracao/tabelas/${t.id}`}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-campo px-2 py-3 hover:bg-chao"
+                      className="relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-campo py-3 pl-2 pr-9 hover:bg-chao"
                     >
                       <span className="grow">
                         <span className="font-medium">{t.nome.replace(/\s+—\s+/g, ", ")}</span>
@@ -67,6 +68,7 @@ export default async function Pagina() {
                       ) : (
                         <span className="etiqueta">Encerrada</span>
                       )}
+                      <ChevronRight size={18} aria-hidden className="absolute inset-y-0 right-2 my-auto text-fraco" />
                     </Link>
                   </li>
                 ))}

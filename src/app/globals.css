@@ -189,6 +189,11 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+  /* Falta preencher: parece travado, e o clique leva ao campo que falta. */
+  .botao--falta {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
   .botao[aria-busy="true"] {
     cursor: progress;
     opacity: 1;

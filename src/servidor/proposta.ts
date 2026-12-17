@@ -16,11 +16,14 @@ export function enderecoDoApp(): string {
 
 export const linkDaProposta = (token: string) => `${enderecoDoApp()}/p/${token}`;
 
-export function mensagemDaProposta(r: Retrato, numero: number, token: string): string {
+/** O contato vem da negociação, e não do retrato: quem corrigiu o celular espera que valha. */
+export function mensagemDaProposta(
+  r: Retrato, numero: number, token: string, cliente: { cliente_nome: string; cliente_celular: string },
+): string {
   const { resultado } = r;
   return linkWhatsApp(
-    r.cliente.celular,
-    `Olá, ${r.cliente.nome.split(" ")[0]}! Aqui é ${r.vendedor.nome}, da ${NOME_DA_MARCA}. ` +
+    cliente.cliente_celular,
+    `Olá, ${cliente.cliente_nome.split(" ")[0]}! Aqui é ${r.vendedor.nome}, da ${NOME_DA_MARCA}. ` +
       `A proposta de proteção do seu ${r.veiculo.marca} ${r.veiculo.modelo} está pronta ` +
       `(nº ${numeroCotacao(numero)}, válida até ${dataBr(resultado.valida_ate)}): ${linkDaProposta(token)}`,
   );

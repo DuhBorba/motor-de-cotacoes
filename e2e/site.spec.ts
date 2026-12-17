@@ -84,7 +84,7 @@ test("o cliente cota pelo link do vendedor e cai na lista dele, preenchido", asy
     await expect(page.locator("dl")).toContainText(dado);
   }
   await expect(page.getByText("O cliente chegou pelo site")).toBeVisible();
-  const zap = decodeURIComponent((await page.getByRole("link", { name: "Conversar" }).getAttribute("href")) ?? "");
+  const zap = decodeURIComponent((await page.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href")) ?? "");
   expect(zap).toContain("https://wa.me/5511955550177");
   expect(zap).toContain("Recebi o seu pedido de cotação do Hyundai Creta");
 });
@@ -156,7 +156,7 @@ test("quem desiste no passo 2 já é um contato, e o vendedor completa o veícul
 
   await page.goto("/negociacoes");
   await page.getByRole("link", { name: nome }).click();
-  const zap = decodeURIComponent((await page.getByRole("link", { name: "Conversar" }).getAttribute("href")) ?? "");
+  const zap = decodeURIComponent((await page.getByRole("link", { name: "Chamar no WhatsApp" }).getAttribute("href")) ?? "");
   expect(zap).toContain("Qual é o veículo que você quer proteger?");
   await page.getByRole("link", { name: "Completar o veículo" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Completar o veículo");

@@ -1,7 +1,11 @@
 import type { Etapa } from "./formatos";
 
 /** O que a negociação já tem. `validade` é a da proposta com plano que vence por último. */
-export type Andamento = { temVeiculo: boolean; temCotacao: boolean; validade: string | null };
+export type Andamento = {
+  temVeiculo: boolean; temCotacao: boolean; validade: string | null;
+  /** O cliente já abriu a proposta que vale. */
+  abriu?: boolean;
+};
 
 /**
  * Por que a negociação ainda não pode ir para a etapa, ou null se pode. Serve para a tela avisar
@@ -27,7 +31,8 @@ export function proximoPasso(atual: Etapa, a: Andamento, hoje: string): string |
     return "O veículo ficou fora da tabela. Corrija os dados e cote de novo, ou marque como perdida.";
   }
   if (a.validade < hoje) return "A proposta venceu. Gere uma nova cotação para poder fechar a venda.";
-  return atual === "em_negociacao"
-    ? "Se o cliente aceitou, clique em Venda. Se desistiu, clique em Perdida."
+  if (atual === "em_negociacao") return "Se o cliente aceitou, clique em Venda. Se desistiu, clique em Perdida.";
+  return a.abriu
+    ? "O cliente já abriu a proposta: chame agora. Quando ele responder, clique em Em negociação."
     : "Envie a proposta. Quando o cliente responder, clique em Em negociação.";
 }
