@@ -18,6 +18,7 @@ Para usar outro valor, clique em **Usar outro valor**, embaixo do campo: o veíc
 O estado importa: é ele que define a tabela de preços.
 
 Enquanto faltar alguma coisa, o botão **Ver planos e preços** fica apagado, e a tela diz o que falta.
+No computador, a **Ficha do cliente** vai se preenchendo ao lado, para você conferir antes de seguir.
 
 ![Cliente e veículo preenchidos](manual/02-cliente-e-veiculo.png)
 
@@ -32,6 +33,8 @@ Todos os planos aparecem lado a lado, com o preço já calculado. Aqui você pod
 - marcar adicionais em cada plano;
 - aplicar um cupom de 5%, 10% ou 15% na mensalidade;
 - combinar outro valor de adesão.
+
+Às vezes aparece um plano só: importado e caminhonete têm preço apenas no Principal. A tela diz o motivo.
 
 O preço muda na hora. Quando estiver bom, clique em **Gerar cotação**.
 
@@ -62,8 +65,12 @@ Assim que o cliente abre o link, a cotação avisa.
 ## Acompanhe no funil
 
 Cada negociação é uma ficha, com o número da última cotação e um carimbo. O carimbo amarelo
-**Cliente abriu** avisa que é a hora de ligar. Para mudar de etapa, use o botão **Mover** ou
+**Cliente abriu** avisa que é a hora de ligar. Cada coluna diz o que fazer nela, e os dias em vermelho
+mostram quem está há 3 dias ou mais na mesma etapa. Para mudar de etapa, use o botão **Mover** ou
 arraste no computador. Ao mover para **Venda**, você diz qual plano o cliente fechou. Ao mover para **Perdida**, conta o motivo.
+
+Para achar alguém, escreva o nome ou o celular na busca, no alto. Cada coluna começa com 40 fichas e traz
+as outras no botão **Ver mais**. Com **Mais paradas**, quem espera há mais tempo vem primeiro.
 
 ![Funil com cinco etapas](manual/06-funil.png)
 
@@ -112,6 +119,23 @@ Não é erro: é a tabela que não tem preço para ele. A tela diz o motivo:
 | A sua base não atende a regional | fale com o administrador |
 
 ## Para o administrador
+
+### Vendas
+
+A tela **Vendas** mostra como a equipe está. Escolha o período no alto e filtre por pessoa, base, tipo
+de veículo ou origem. Ela responde às perguntas do dia:
+
+- quanto entrou, e se o mês está na frente do anterior;
+- em que etapa os clientes param, e por qual motivo não fecham;
+- quem vendeu, e quais planos e estados vendem mais;
+- **quem cobrar hoje**: as negociações sem movimento há 3 dias ou mais, com um botão que chama o
+  vendedor no WhatsApp com a mensagem pronta.
+
+Clique no nome de uma pessoa para ver só as vendas dela. Passe o mouse ou o dedo nas colunas para ver cada dia.
+
+![Vendas do período, com gráficos e filtros](manual/13-vendas.png)
+
+### Planos, preços e equipe
 
 Em **Configuração** você edita regionais, bases, serviços, adicionais, planos, tabelas de
 preços e usuários.

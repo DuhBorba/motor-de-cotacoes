@@ -89,20 +89,21 @@ function Editor({
     >
       <div>
         <h3 className="mb-1">{s.length} serviços, na ordem da proposta</h3>
-        <p className="dica mb-2">Os seis primeiros aparecem abertos para o cliente.</p>
+        <p className="dica mb-2">É nesta ordem que o cliente lê na proposta. O detalhe aparece embaixo do nome, por exemplo &quot;até 400 km&quot;.</p>
         <ol>
           {s.map((item, i) => {
             const nome = nomeServico.get(item.servico);
             return (
               <li
                 key={item.servico}
-                className={`flex flex-wrap items-center gap-x-2 gap-y-1 border-t py-2 ${i === 6 ? "border-tinta" : "border-linha"}`}
+                className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-t border-linha py-2 sm:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,12rem)_auto]"
               >
-                <span className="grow basis-60">{nome}</span>
+                <span aria-hidden className="numeros text-[14px] text-fraco">{i + 1}</span>
+                <span>{nome}</span>
                 <input
                   aria-label={`Detalhe de ${nome}`} placeholder="Detalhe (opcional)"
-                  className="entrada entrada--baixa w-full! sm:w-52!" maxLength={160}
-                  value={item.detalhe}
+                  className="entrada entrada--baixa max-sm:order-last max-sm:col-[2/-1]" maxLength={160}
+                  value={item.detalhe} title={item.detalhe || undefined}
                   onChange={(e) =>
                     setS(s.map((x) => (x === item ? { ...x, detalhe: e.target.value } : x)))
                   }
@@ -143,6 +144,7 @@ function Editor({
 
       <div>
         <h3 className="mb-1">Adicionais que oferece</h3>
+        <p className="dica mb-2">O cliente escolhe se quer, e o preço soma na mensalidade.</p>
         <ul>
           {a.map((item) => {
             const nome = nomeAdicional.get(item.adicional);

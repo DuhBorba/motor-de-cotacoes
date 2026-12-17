@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkBotao } from "@/componentes/interativos";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
-import { Dinheiro, Impresso } from "@/componentes/papel";
+import { Dinheiro } from "@/componentes/papel";
 import {
   NOME_MOTIVO, dataBr, dataHoraBr, hojeEmBrasilia, numeroCotacao, soDigitos,
 } from "@/lib/formatos";
@@ -14,10 +14,10 @@ export const metadata: Metadata = { title: "Histórico de cotações" };
 
 const POR_PAGINA = 20;
 const FILTROS = [
-  { valor: "", nome: "Todas" },
-  { valor: "validas", nome: "No prazo" },
-  { valor: "vencidas", nome: "Vencidas" },
-  { valor: "fora", nome: "Fora da tabela" },
+  { valor: "", nome: "Todas", dica: "Clique em Abrir para ver ou mandar a proposta de novo." },
+  { valor: "validas", nome: "No prazo", dica: "O cliente ainda pode aceitar por esse preço." },
+  { valor: "vencidas", nome: "Vencidas", dica: "O preço não vale mais. Abra o cliente e gere uma nova cotação." },
+  { valor: "fora", nome: "Fora da tabela", dica: "Veículo que a associação não aceita ou sem preço na tabela. Não gera proposta." },
 ];
 
 export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
@@ -64,7 +64,7 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
 
   return (
     <>
-      <Cabecalho titulo="Histórico e propostas" sub="Todas as cotações já geradas. Clique em Abrir para ver ou mandar a proposta de novo." />
+      <Cabecalho titulo="Histórico e propostas" sub="Todas as cotações já geradas, da mais nova para a mais antiga." />
       <section className="cartao">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <form className="relative grow basis-64" role="search">
@@ -94,12 +94,14 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
           </nav>
         </div>
 
+        <p className="mb-2 text-texto">{FILTROS.find((f) => f.valor === situacao)?.dica}</p>
+
         {data?.length ? (
           <table className="tabela tabela--fichas">
             <thead>
               <tr>
                 <th>Número</th><th>Cliente e veículo</th>
-                {pessoa.papel === "admin" && <th>Vendas</th>}
+                {pessoa.papel === "admin" && <th>Quem atende</th>}
                 <th>Gerada em</th><th className="numero">Mensalidade</th><th>Situação</th>
                 <th><span className="sr-only">Abrir</span></th>
               </tr>
@@ -114,10 +116,10 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
                     <span className="font-medium">{c.negociacoes.cliente_nome}</span>
                     <span className="block text-[13px] text-fraco">{c.negociacoes.marca} {c.negociacoes.modelo}</span>
                   </td>
-                  {pessoa.papel === "admin" && <td data-rotulo="Vendas">{c.perfis?.nome}</td>}
-                  <td data-rotulo="Gerada em"><Impresso>{dataHoraBr(c.criada_em)}</Impresso></td>
+                  {pessoa.papel === "admin" && <td data-rotulo="Quem atende">{c.perfis?.nome}</td>}
+                  <td data-rotulo="Gerada em"><Quando instante={c.criada_em} /></td>
                   <td data-rotulo="Mensalidade" className="numero">
-                    {c.status !== "ok" ? "Sem plano" : valor(c) !== null ? <Dinheiro centavos={valor(c)!} className="font-bold" /> : <span className="whitespace-normal">Plano a escolher</span>}
+                    {c.status !== "ok" ? "Sem plano" : valor(c) !== null ? <Dinheiro centavos={valor(c)!} className="font-bold" /> : <span className="text-texto max-xl:whitespace-normal">Plano a escolher</span>}
                   </td>
                   <td data-rotulo="Situação"><Situacao c={c} hoje={hoje} /></td>
                   <td className="numero inteira">
@@ -163,11 +165,17 @@ type Linha = {
 const vendida = (c: Linha) => c.negociacoes.venda_cotacao_id === c.id;
 const valor = (c: Linha) => (vendida(c) ? c.negociacoes.venda_mensalidade_centavos : c.mensalidade_centavos);
 
+/** Dia em cima, hora embaixo: cabe na coluna sem quebrar no meio. */
+function Quando({ instante }: { instante: string }) {
+  const [dia, hora] = dataHoraBr(instante).split(" às ");
+  return <span className="numeros whitespace-nowrap">{dia}<span className="block text-[13px] text-fraco max-sm:inline"> {hora}</span></span>;
+}
+
 function Situacao({ c, hoje }: { c: Linha; hoje: string }) {
   if (vendida(c)) return <span className="etiqueta etiqueta--certo">Vendida</span>;
   if (c.status !== "ok") return <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[c.motivo ?? ""] ?? "Fora da tabela"}</span>;
-  if (c.valida_ate < hoje) return <span className="etiqueta">Venceu em {dataBr(c.valida_ate)}</span>;
+  if (c.valida_ate < hoje) return <span className="etiqueta max-xl:whitespace-normal!">Venceu em {dataBr(c.valida_ate)}</span>;
   if (c.valida_ate === hoje) return <span className="etiqueta etiqueta--atencao">Vence hoje</span>;
   if (c.proposta_visitas) return <span className="etiqueta etiqueta--faixa">Cliente abriu</span>;
-  return <span className="etiqueta">Até {dataBr(c.valida_ate)}</span>;
+  return <span className="etiqueta">Vale até {dataBr(c.valida_ate).slice(0, 5)}</span>;
 }

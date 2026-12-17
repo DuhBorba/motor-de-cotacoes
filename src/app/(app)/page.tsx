@@ -55,7 +55,7 @@ export default async function Inicio() {
   const numeros = [
     { nome: "Negociações abertas", valor: r.abertas, dica: r.sem_cotacao ? `${r.sem_cotacao} ainda sem cotação` : "Todas já cotadas", href: "/negociacoes" },
     { nome: "Propostas de hoje", valor: r.propostas_hoje, dica: `${r.propostas_mes} no mês`, href: "/cotacoes" },
-    { nome: "Vendas de hoje", valor: r.vendas_hoje, dica: `${r.vendas_mes} no mês`, href: "/negociacoes" },
+    { nome: "Vendas de hoje", valor: r.vendas_hoje, dica: `${r.vendas_mes} no mês`, href: pessoa.papel === "admin" ? "/vendas" : "/negociacoes" },
     { nome: "Mensalidades vendidas no mês", valor: <Dinheiro centavos={r.mensalidades_mes} grande />, dica: r.perdidas_mes ? `${r.perdidas_mes} ${r.perdidas_mes === 1 ? "negociação perdida" : "negociações perdidas"} no mês` : "Nenhuma perda no mês", href: "/negociacoes" },
   ];
 
@@ -123,7 +123,7 @@ export default async function Inicio() {
       {painel && <MesDaEquipe painel={painel} mes={mes} hoje={hoje} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <Lista titulo="Clientes que abriram a proposta" vazio="Quando um cliente abrir o link, ele aparece aqui.">
+        <Lista titulo="Abriram a proposta" dica="Interesse quente: chame agora." vazio="Quando um cliente abrir o link, ele aparece aqui.">
           {vistas.data?.map((v) => (
             <Linha
               key={v.cotacoes.numero} href={`/negociacoes/${v.cotacoes.negociacoes.id}`}
@@ -133,7 +133,7 @@ export default async function Inicio() {
             />
           ))}
         </Lista>
-        <Lista titulo="Propostas que vencem primeiro" vazio="Nenhuma proposta aberta no prazo.">
+        <Lista titulo="Vencem primeiro" dica="Fale antes de o preço vencer." vazio="Nenhuma proposta aberta no prazo.">
           {vencendo.data?.map((c) => {
             const dias = diasEntre(hoje, c.valida_ate);
             return (
@@ -147,7 +147,7 @@ export default async function Inicio() {
             );
           })}
         </Lista>
-        <Lista titulo="Clientes esperando cotação" vazio="Nenhum cliente parado. Bom trabalho.">
+        <Lista titulo="Esperando cotação" dica="Clique no nome para cotar." vazio="Nenhum cliente parado. Bom trabalho.">
           {leads.data?.map((n) => (
             <Linha
               key={n.id} href={`/negociacoes/${n.id}/cotar`} nome={n.cliente_nome}
@@ -197,7 +197,7 @@ function MesDaEquipe({ painel: d, mes, hoje }: { painel: PainelDeVendas; mes: Pe
             {d.paradas > 0 && (
               <p className="picote mt-2 pt-3">
                 <span className="etiqueta etiqueta--faixa numeros mr-1.5">{d.paradas}</span>
-                {d.paradas === 1 ? "negociação parada" : "negociações paradas"} há mais de 3 dias.{" "}
+                {d.paradas === 1 ? "negociação parada" : "negociações paradas"} há 3 dias ou mais.{" "}
                 <Link href="/vendas#paradas" className="elo">Cobrar</Link>
               </p>
             )}
@@ -208,10 +208,11 @@ function MesDaEquipe({ painel: d, mes, hoje }: { painel: PainelDeVendas; mes: Pe
   );
 }
 
-function Lista({ titulo, vazio, children }: { titulo: string; vazio: string; children?: React.ReactNode[] }) {
+function Lista({ titulo, dica, vazio, children }: { titulo: string; dica: string; vazio: string; children?: React.ReactNode[] }) {
   return (
     <section className="cartao">
-      <h2 className="pb-3">{titulo}</h2>
+      <h2>{titulo}</h2>
+      <p className="pb-3 text-texto">{dica}</p>
       <div className="picote pt-1">
         {children?.length ? <ul className="-mx-2">{children}</ul> : <p className="py-3 text-fraco">{vazio}</p>}
       </div>

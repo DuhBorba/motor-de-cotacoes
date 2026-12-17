@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ROTA_DA_FIPE, entrar, novaNegociacao } from "./apoio";
 
@@ -113,4 +114,9 @@ test("imagens do manual", async ({ page, browser }) => {
   await foto(adm, "08-tabela-de-precos");
   await adm.goto("/configuracao/conferencia");
   await foto(adm, "09-conferencia");
+  // Por último, porque as vendas de exemplo mudariam as outras imagens.
+  execSync("npm run vendas:exemplo", { stdio: "inherit" });
+  await adm.goto("/vendas");
+  await adm.getByRole("heading", { name: "Paradas para cobrar" }).waitFor();
+  await foto(adm, "13-vendas", true);
 });

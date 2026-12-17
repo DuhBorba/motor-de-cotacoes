@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowRightLeft, ChevronRight, Lock } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Clock, Lock } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
+import { LinkBotao } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import { travaDaEtapa } from "@/lib/etapas";
-import { ETAPAS, NOME_ETAPA, haQuanto, nomeDoVeiculo, numeroCotacao, type Etapa } from "@/lib/formatos";
+import { ETAPAS, NOME_ETAPA, diasEntre, haQuanto, hojeEmBrasilia, nomeDoVeiculo, numeroCotacao, type Etapa } from "@/lib/formatos";
 import { moverNegociacao } from "./acoes";
 
 export type Cartao = {
@@ -20,10 +21,19 @@ export type Cartao = {
   }[];
   com_plano: { valida_ate: string }[];
 };
-type Coluna = { etapa: Etapa; total: number; cartoes: Cartao[] };
+/** O que a etapa quer dizer e o que se faz nela. */
+const O_QUE_FAZER: Record<Etapa, string> = {
+  novo_lead: "Chegou agora. Gere a cotação.",
+  cotacao: "Já tem preço. Mande a proposta.",
+  em_negociacao: "Cliente respondeu. Tire as dúvidas e feche.",
+  venda: "Cliente aceitou.",
+  perdida: "Não fechou. O motivo fica na ficha.",
+};
+/** `mais`: endereço que traz mais fichas dessa coluna. Null quando já chegou no máximo. */
+type Coluna = { etapa: Etapa; total: number; cartoes: Cartao[]; mais: string | null };
 
-export function Quadro({ colunas, hoje, mostraVendas }: {
-  colunas: Coluna[]; hoje: string; mostraVendas: boolean;
+export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
+  colunas: Coluna[]; hoje: string; mostraVendas: boolean; buscando: boolean;
 }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -96,20 +106,24 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
             }}
             className={`relative flex w-[80vw] max-w-[300px] flex-none snap-start flex-col rounded-campo px-2 pb-2 lg:w-auto lg:min-w-[176px] lg:max-w-none lg:flex-1 ${
               alvo === c.etapa ? "bg-fundo outline-2 -outline-offset-2 outline-dashed outline-tinta" : ""
-            } ${recusa ? "*:opacity-35" : ""}`}
+            } ${recusa ? "*:opacity-35" : ""} ${
+              // No celular, o resultado da busca aparece sem passar por coluna vazia.
+              buscando && c.total === 0 ? "max-lg:hidden" : ""
+            }`}
           >
             {recusa && (
               <p className="absolute inset-x-3 top-14 z-2 flex items-center gap-2 rounded-campo border border-contorno bg-papel px-3 py-2.5 text-[14px] font-medium opacity-100!">
                 <Lock size={15} aria-hidden className="flex-none" /> {recusa[0].toUpperCase() + recusa.slice(1)}
               </p>
             )}
-            <h2 className="flex items-baseline justify-between px-1 pb-3 pt-1 text-[16px]">
+            <h2 className="flex items-baseline justify-between px-1 pt-1 text-[16px]">
               {NOME_ETAPA[c.etapa]}
-              <span className="numeros text-[14px] font-normal text-texto">{c.total}</span>
+              <span className="numeros text-[14px] font-normal text-texto">{c.total.toLocaleString("pt-BR")}</span>
               {i < ETAPAS.indexOf("venda") && (
                 <ChevronRight size={18} aria-hidden className="absolute -right-[9px] top-1.5 text-fraco" />
               )}
             </h2>
+            <p className="px-1 pb-3 text-[13px] leading-snug text-texto lg:min-h-[64px] xl:min-h-[48px]">{O_QUE_FAZER[c.etapa]}</p>
             {/* O varal: emenda de uma coluna na outra, e as fichas ficam presas nele. */}
             <div className="-mx-2 border-t-2 border-linha-forte" />
             <ul className="-mt-[9px] grid min-h-24 content-start gap-2">
@@ -154,9 +168,16 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
               )}
             </ul>
             {c.total > c.cartoes.length && (
-              <p className="px-2 pt-3 text-[13px] text-fraco">
-                Mostrando as {c.cartoes.length} mais recentes de {c.total}.
-              </p>
+              <div className="grid gap-2 px-1 pt-3 text-center text-[13px] text-texto">
+                <p><Impresso>{`Aqui estão ${c.cartoes.length} de ${c.total.toLocaleString("pt-BR")}.`}</Impresso></p>
+                {c.mais ? (
+                  <LinkBotao href={c.mais} scroll={false} className="botao--claro botao--baixo">
+                    Ver mais<span className="sr-only"> de {NOME_ETAPA[c.etapa]}</span>
+                  </LinkBotao>
+                ) : (
+                  <p>Para achar as outras, busque pelo nome ou celular.</p>
+                )}
+              </div>
             )}
           </section>
           );
@@ -173,6 +194,8 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
   const cot = n.cotacoes[0];
   const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "") ?? [];
   const [carimbo, tipo] = situacao(n, etapa, hoje);
+  const aberta = etapa !== "venda" && etapa !== "perdida";
+  const parada = aberta && diasEntre(hojeEmBrasilia(new Date(n.etapa_desde)), hoje) >= 3;
   const valor = etapa === "venda" ? n.venda_mensalidade_centavos : cot?.mensalidade_centavos;
   return (
     <div
@@ -211,12 +234,14 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
         {typeof valor === "number" ? (
           <span>
             <Dinheiro centavos={valor} className="text-[16px] font-bold" />
-            {etapa === "venda" && <span className="text-[13px] text-texto"> por mês</span>}
+            {etapa === "venda" && <span className="text-[13px] text-texto">/mês</span>}
           </span>
         ) : (
-          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : cot || etapa === "perdida" ? "Sem valor" : n.marca ? "Falta cotar" : "Falta o veículo"}</span>
+          <span className="text-[13px] text-texto">{etapa === "perdida" ? "Não escolheu plano" : cot?.status === "ok" ? "Plano a escolher" : cot ? "Sem valor" : n.marca ? "Falta cotar" : "Falta o veículo"}</span>
         )}
-        <span className="text-[13px] text-texto"><Impresso>{haQuanto(n.etapa_desde, hoje)}</Impresso></span>
+        <span className={`flex items-center gap-1 text-[13px] ${parada ? "font-semibold text-perigo" : "text-texto"}`}>
+          {parada && <Clock size={13} aria-hidden />}<Impresso>{haQuanto(n.etapa_desde, hoje)}</Impresso>
+        </span>
       </p>
     </div>
   );

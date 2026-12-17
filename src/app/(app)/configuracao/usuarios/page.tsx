@@ -35,7 +35,7 @@ export default async function Pagina() {
                   <span className={`etiqueta ${p.ativo ? "etiqueta--certo" : ""}`}>{p.ativo ? "Ativo" : "Desativado"}</span>
                 </td>
                 <td className="numero inteira">
-                  <span className="inline-flex flex-wrap gap-2">
+                  <span className="inline-flex gap-2 whitespace-nowrap">
                     <EditarUsuario
                       bases={bases.data} proprio={p.id === admin.id}
                       pessoa={{

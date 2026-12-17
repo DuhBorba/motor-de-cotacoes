@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
+import pg from "pg";
 
 if (existsSync(".env.acessos")) process.loadEnvFile(".env.acessos");
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -49,6 +50,17 @@ export async function novaNegociacao(page: Page, cliente: string, v: Veiculo) {
   await page.getByLabel("Valor FIPE").fill(v.fipe);
   await page.getByRole("button", { name: "Ver planos e preços" }).click();
   await expect(page).toHaveURL(/\/cotar$/);
+}
+
+/** Comando direto no Supabase local, com a senha padrão e pública dele. Serve para encher uma tela. */
+export async function noBanco(sql: string, valores: unknown[] = []) {
+  const c = new pg.Client("postgresql://postgres:postgres@127.0.0.1:55322/postgres");
+  await c.connect();
+  try {
+    await c.query(sql, valores);
+  } finally {
+    await c.end();
+  }
 }
 
 export const CRETA: Veiculo = {

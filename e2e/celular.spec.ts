@@ -9,11 +9,16 @@ test("nenhuma tela rola para o lado no celular, no tablet nem no notebook pequen
   await entrar(page, "ADMIN");
   await novaNegociacao(page, "Cliente do Celular", CRETA);
   const cotar = new URL(page.url()).pathname;
+  // A linha mais larga do Histórico: vencida e sem plano escolhido. Ela fica na primeira página.
+  await page.getByLabel("Data da cotação").fill("2026-11-20");
+  await page.getByRole("button", { name: "Gerar cotação" }).click();
+  await expect(page.getByText("Cotação gerada.")).toBeVisible();
+  await page.goto(cotar);
   await page.getByRole("button", { name: "Gerar cotação" }).click();
   await expect(page.getByText("Cotação gerada.")).toBeVisible();
   const cotacao = new URL(page.url()).pathname;
   const telas = [
-    "/cote", "/", "/negociacoes", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
+    "/cote", "/", "/negociacoes", "/negociacoes?busca=Ninguem+Com+Esse+Nome", "/negociacoes/nova", cotar, cotar.replace(/\/cotar$/, ""),
     cotar.replace(/\/cotar$/, "/editar"), cotacao, "/cotacoes", "/perfil",
     ...["regionais", "bases", "servicos", "adicionais", "planos", "planos/principal", "tabelas",
       "tabelas/sudeste-2026-09-30", "usuarios", "conferencia"].map((t) => `/configuracao/${t}`),

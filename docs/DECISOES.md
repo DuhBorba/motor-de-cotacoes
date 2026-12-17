@@ -65,8 +65,17 @@ porque o veículo só anda quando a pessoa rola. Na economia de dados, tudo apar
 **Só a página do cliente aparece no Google.** Login, propostas e links pessoais dos vendedores pedem
 para ficar fora da busca.
 
+**O administrador tem um painel de vendas.** Além dos números, ele aponta o que fazer: quais negociações
+estão sem movimento há 3 dias e quem cobrar. A comparação é sempre com o mesmo pedaço do período anterior,
+porque 17 dias contra um mês inteiro dariam a impressão de queda.
+
+**O valor da FIPE vem travado, e trocar é um clique consciente.** O botão **Usar outro valor** libera só o
+valor e deixa escrito quanto a FIPE diz. Serve para o veículo negociado por outro valor e para refazer uma
+conta de outro mês.
+
 **Tela de Conferência.** Depois de mudar um preço, o administrador vê na hora se os 10 casos
-conhecidos continuam batendo.
+conhecidos continuam batendo. O botão **Repetir** abre o caso preenchido na tela de cotar, com a data e o
+valor dele: a FIPE muda todo mês, e digitar o veículo hoje daria outro número.
 
 ## Decisões técnicas
 
@@ -85,6 +94,15 @@ pública, vai para o navegador, e a página não consegue ler o cookie da sessã
 **A página pública tem limites próprios.** São 10 contatos e 10 cotações por hora para cada visitante, e
 300 de cada por dia no total. Das 500 consultas diárias da FIPE, o site usa no máximo 300, e o resto fica para a
 equipe.
+
+**Os números do painel saem de uma função do banco.** Ela soma tudo lá e devolve só o resultado, confere
+que quem pede é administrador e aceita no máximo um ano. Com 40 mil negociações no computador de
+desenvolvimento, o mês leva cerca de 0,1 segundo, e o ano, 0,6.
+
+**Nenhuma tela carrega a base inteira.** O Histórico vem em páginas de 20, e o funil, em 40 fichas por
+coluna, com busca e "Ver mais". Filtro, ordem e contagem são do banco. Com 40 mil negociações, cada consulta
+do funil levou de 3 a 14 milésimos de segundo no computador de desenvolvimento. As listas de Configuração
+não têm páginas, porque são curtas.
 
 **A animação só chega depois do primeiro movimento.** GSAP e Lenis são baixados quando a pessoa rola,
 toca ou mexe o mouse, e nada se move antes disso. Um veículo entrando na pista durante a abertura

@@ -1,6 +1,9 @@
 "use client";
 
-import { CircleUser, LogOut, Menu as Barras, X } from "lucide-react";
+import {
+  Building2, ChartColumn, CirclePlus, CircleUser, ClipboardCheck, CopyPlus, House, LogOut, MapPinned,
+  Menu as Barras, ReceiptText, ShieldCheck, SquareKanban, Table2, UsersRound, Wrench, X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -9,34 +12,34 @@ import { Abrindo, Correndo } from "./interativos";
 import { Marca } from "./marca";
 
 const GRUPOS = [
-  { nome: null, itens: [{ href: "/", nome: "Início" }] },
+  { nome: null, itens: [{ href: "/", nome: "Início", Icone: House }] },
   {
     nome: "Negociações",
     itens: [
-      { href: "/negociacoes", nome: "Funil" },
-      { href: "/negociacoes/nova", nome: "Nova negociação" },
+      { href: "/negociacoes", nome: "Funil", Icone: SquareKanban },
+      { href: "/negociacoes/nova", nome: "Nova negociação", Icone: CirclePlus },
     ],
   },
   {
     nome: "Cotações",
-    itens: [{ href: "/cotacoes", nome: "Histórico e propostas" }],
+    itens: [{ href: "/cotacoes", nome: "Histórico e propostas", Icone: ReceiptText }],
   },
 ];
 /** Os números da equipe ficam logo abaixo do Início, só para quem administra. */
 const GRUPOS_DO_ADMIN = [
-  { nome: null, itens: [...GRUPOS[0].itens, { href: "/vendas", nome: "Vendas" }] }, ...GRUPOS.slice(1),
+  { nome: null, itens: [...GRUPOS[0].itens, { href: "/vendas", nome: "Vendas", Icone: ChartColumn }] }, ...GRUPOS.slice(1),
 ];
 const CONFIGURACAO = {
   nome: "Configuração",
   itens: [
-    { href: "/configuracao/regionais", nome: "Regionais" },
-    { href: "/configuracao/bases", nome: "Bases" },
-    { href: "/configuracao/servicos", nome: "Serviços" },
-    { href: "/configuracao/adicionais", nome: "Adicionais" },
-    { href: "/configuracao/planos", nome: "Planos" },
-    { href: "/configuracao/tabelas", nome: "Tabelas de preços" },
-    { href: "/configuracao/usuarios", nome: "Usuários" },
-    { href: "/configuracao/conferencia", nome: "Conferência" },
+    { href: "/configuracao/regionais", nome: "Regionais", Icone: MapPinned },
+    { href: "/configuracao/bases", nome: "Bases", Icone: Building2 },
+    { href: "/configuracao/servicos", nome: "Serviços", Icone: Wrench },
+    { href: "/configuracao/adicionais", nome: "Adicionais", Icone: CopyPlus },
+    { href: "/configuracao/planos", nome: "Planos", Icone: ShieldCheck },
+    { href: "/configuracao/tabelas", nome: "Tabelas de preços", Icone: Table2 },
+    { href: "/configuracao/usuarios", nome: "Usuários", Icone: UsersRound },
+    { href: "/configuracao/conferencia", nome: "Conferência", Icone: ClipboardCheck },
   ],
 };
 
@@ -84,16 +87,17 @@ export function Menu({
               {g.nome && (
                 <p className="miudo px-3.5 pb-1.5 pt-5">{g.nome}</p>
               )}
-              {g.itens.map(({ href, nome }) => (
+              {g.itens.map(({ href, nome, Icone }) => (
                 <Link
                   key={href} href={href} onClick={() => setAberto(false)}
                   aria-current={ativo === href ? "page" : undefined}
-                  className={`relative mb-0.5 flex min-h-[42px] items-center rounded-campo px-3.5 py-1.5 lg:min-h-[38px] ${
+                  className={`relative mb-0.5 flex min-h-[42px] items-center gap-3 rounded-campo px-3.5 py-1.5 lg:min-h-[38px] ${
                     ativo === href
                       ? "bg-fundo font-semibold before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-tinta"
                       : "font-medium text-texto hover:bg-chao"
                   }`}
                 >
+                  <Icone size={17} strokeWidth={ativo === href ? 2.4 : 1.9} aria-hidden className="flex-none" />
                   {nome}
                   <Abrindo />
                 </Link>
