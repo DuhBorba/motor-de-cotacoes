@@ -322,7 +322,7 @@ function Paradas({ d, eu, hoje }: { d: PainelDeVendas; eu: string; hoje: string 
   return (
     <Quadro
       titulo="Paradas para cobrar" id="paradas"
-      sub={d.paradas === 0 ? undefined : `${d.paradas} de ${d.abertas} em aberto, sem novidade há mais de 3 dias.`}
+      sub={d.paradas === 0 ? undefined : `${d.paradas} de ${d.abertas} em aberto, sem novidade há 3 dias ou mais.`}
     >
       {d.paradas === 0 ? <Nada>Nada parado. Toda negociação aberta teve novidade nos últimos 3 dias.</Nada> : (
         <>

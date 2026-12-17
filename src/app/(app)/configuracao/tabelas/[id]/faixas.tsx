@@ -65,7 +65,13 @@ export function Faixas({
   if (!categoria) return null;
   return (
     <section className="cartao grid gap-4">
-      <h2>Faixas de valor FIPE</h2>
+      <div>
+        <h2>Faixas de valor FIPE</h2>
+        <p className="max-w-[80ch] text-texto">
+          Cada linha é uma faixa: o veículo que vale entre o começo e o fim dela paga a mensalidade dessa
+          linha. O fim da última faixa é o teto, e acima dele não há preço.
+        </p>
+      </div>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Categoria">
         {ordem.map((id) => (
           <label key={id} className="pilula">
@@ -288,8 +294,7 @@ function Editor({
         <BotaoEnviar enviando={salvando} disabled={!mudou} title={mudou ? undefined : "Nada mudou ainda"}>Salvar faixas</BotaoEnviar>
       </div>
       <p className="dica">
-        O fim da última faixa é o teto da categoria. Mensalidade em branco: o plano não aparece
-        nessa faixa. Adesão em branco: usa a padrão.
+        Mensalidade em branco: o plano não aparece nessa faixa. Adesão em branco: usa a padrão.
       </p>
     </form>
   );

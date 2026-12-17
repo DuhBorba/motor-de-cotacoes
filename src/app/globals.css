@@ -59,6 +59,8 @@
   h1,
   h2 {
     font-family: var(--font-titulo);
+    /* Sem isso o zero da Syne sai baixinho e "20i" vira "2oi". */
+    font-variant-numeric: lining-nums;
   }
   h1 {
     font-size: 27px;

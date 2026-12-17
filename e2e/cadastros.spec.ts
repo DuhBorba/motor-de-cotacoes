@@ -153,7 +153,8 @@ test("regional e base: criar, editar e apagar", async ({ page }) => {
 });
 
 test("arrastar o cartão muda a etapa, e perdida exige o motivo", async ({ page }) => {
-  // Janela alta: o dragTo rola a página com o botão apertado e pegaria o cartão errado.
+  // Solta no alto da coluna: rolar a página com o botão apertado pegaria o cartão errado.
+  const noAlto = { targetPosition: { x: 60, y: 40 } };
   await page.setViewportSize({ width: 1366, height: 4000 });
   await entrar(page, "VENDEDOR");
   const cliente = unico("Cliente Arrastado");
@@ -168,7 +169,7 @@ test("arrastar o cartão muda a etapa, e perdida exige o motivo", async ({ page 
   await expect(mover.getByRole("option", { name: "Perdida" })).toBeEnabled();
   await cartao.hover();
   await page.mouse.down();
-  await coluna("Em negociação").hover();
+  await coluna("Em negociação").hover({ position: noAlto.targetPosition });
   for (const nome of ["Cotação", "Em negociação", "Venda"]) {
     await expect(coluna(nome).getByText("Falta gerar a cotação")).toBeVisible();
   }
@@ -183,13 +184,13 @@ test("arrastar o cartão muda a etapa, e perdida exige o motivo", async ({ page 
   await page.getByRole("button", { name: "Gerar cotação" }).click();
   await expect(page.getByText("Cotação gerada.")).toBeVisible();
   await page.goto("/negociacoes");
-  await cartao.dragTo(coluna("Em negociação"));
+  await cartao.dragTo(coluna("Em negociação"), noAlto);
   await expect(coluna("Em negociação").getByText(cliente)).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(coluna("Em negociação").getByText(cliente), "gravou no banco").toBeVisible();
 
-  await cartao.dragTo(coluna("Perdida"));
+  await cartao.dragTo(coluna("Perdida"), noAlto);
   await janela(page).getByRole("button", { name: /perdida/i }).click();
   await expect(janela(page), "sem motivo não fecha").toBeVisible();
   await janela(page).getByLabel(/^Achou caro/).first().click();

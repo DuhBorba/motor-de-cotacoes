@@ -107,6 +107,9 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
   `mover_negociacao`, que é quem barra. Mudou uma, mude a outra. `Apagar` recebe `emUso`.
 - **Um botão cheio por vez, e é o do próximo passo.** A frase que manda fazer algo fica ao lado do botão
   que faz. O cadastro diz o que falta preencher. O `e2e/clareza.spec.ts` vigia.
+- **Os números de Vendas saem de `painel_de_vendas`**, que soma no banco e confere o administrador. "Parada"
+  é a negociação aberta sem movimento há 3 dias. Função usada no servidor e no navegador mora em
+  `src/lib`: a que sai de um arquivo `"use client"` quebra a tela no servidor.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
   banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 

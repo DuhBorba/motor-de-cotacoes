@@ -7,6 +7,8 @@ WhatsApp. O cliente abre no celular, sem login, e a negociação segue no funil 
 O cliente também pode cotar sozinho na página inicial. Ele deixa o contato, escolhe o veículo e vê
 os preços. O contato cai na lista de um vendedor já no primeiro passo, mesmo que ele não termine.
 
+O administrador acompanha as vendas em gráficos, com filtros, e vê quais negociações estão paradas.
+
 A Via é uma marca fictícia, criada para este projeto.
 
 **No ar:** https://via-cotacoes.vercel.app
@@ -30,6 +32,9 @@ npm run db:seed          # carrega planos, tabelas e veículos do dados.json
 npm run usuarios:teste   # cria um administrador e um vendedor
 npm run dev              # http://localhost:3000
 ```
+
+Para ver a tela Vendas com movimento, `npm run vendas:exemplo` cria dois meses e meio de vendas inventadas.
+Só funciona no banco local.
 
 Os e-mails e as senhas dos dois usuários ficam no arquivo `.env.acessos`, que não vai para
 o Git.

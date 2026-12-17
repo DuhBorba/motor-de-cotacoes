@@ -138,6 +138,7 @@ export function Cotador({
               </fieldset>
               <p className="dica">Vale na mensalidade de todos os planos. Não muda a adesão.</p>
             </div>
+            <PorQueFaltaPlano catalogo={catalogo} tipo={veiculo.tipo} r={r} />
             <div
               role="radiogroup" aria-label="Plano"
               className={`grid items-start gap-4 ${r.planos.length > 1 ? "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : ""}`}
@@ -230,6 +231,28 @@ const soPreenchidos = <T,>(de?: Record<string, T | null | undefined> | null) =>
 const nomeDaTabela = (c: Catalogo, id: string) =>
   (c.tabelas.find((t) => t.id === id)?.nome ?? id).replace(/\s+—\s+/g, ", ");
 
+const juntar = (nomes: string[]) => new Intl.ListFormat("pt-BR").format(nomes);
+
+/** Caminhonete e importado só têm o Principal: sem a explicação, parece que o outro plano sumiu. */
+function PorQueFaltaPlano({ catalogo, tipo, r }: { catalogo: Catalogo; tipo: string; r: ResultadoOk }) {
+  // Plano do mesmo tipo é o que tem preço em alguma categoria dele: plano de moto não entra aqui.
+  const doTipo = new Set(catalogo.categorias.filter((c) => c.tipo_veiculo === tipo).map((c) => c.id));
+  const comPreco = new Set(
+    catalogo.tabelas.flatMap((t) => t.faixas).filter((f) => doTipo.has(f.categoria)).flatMap((f) => Object.keys(f.mensalidades)),
+  );
+  const fora = catalogo.planos.filter((p) => comPreco.has(p.id) && !r.planos.some((x) => x.plano === p.id));
+  if (fora.length === 0) return null;
+  const categoria = catalogo.categorias.find((c) => c.id === r.categoria)?.nome ?? r.categoria;
+  return (
+    <p className="text-texto">
+      Esse veículo é da categoria <b className="text-tinta">{categoria}</b>.{" "}
+      {fora.length === 1 ? "O plano" : "Os planos"} {juntar(fora.map((p) => p.nome))}{" "}
+      {fora.length === 1 ? "não tem" : "não têm"} preço para ele, por isso só{" "}
+      {r.planos.length === 1 ? "aparece o plano" : "aparecem os planos"} {juntar(r.planos.map((p) => p.nome))}.
+    </p>
+  );
+}
+
 function Resumo({ r, plano }: { r: ResultadoOk; plano: PlanoCotado | undefined }) {
   const { valor_centavos, bps } = r.participacao;
   return (
@@ -239,7 +262,9 @@ function Resumo({ r, plano }: { r: ResultadoOk; plano: PlanoCotado | undefined }
           <Conta plano={plano} cupom={r.cupom_pct} />
         ) : (
           <p className="pt-1 text-texto">
-            Escolha um plano para destacar na proposta. Se preferir, gere com todos e deixe o cliente decidir.
+            {r.planos.length === 1
+              ? "Só um plano atende esse veículo. Clique em Escolher para somar adicionais e ver a conta aqui."
+              : "Escolha um plano para destacar na proposta. Se preferir, gere com todos e deixe o cliente decidir."}
           </p>
         )}
       </div>

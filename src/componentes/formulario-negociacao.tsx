@@ -4,7 +4,7 @@ import { Lock, Pencil, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Resposta } from "@/servidor/banco";
-import { ESTADOS, ZERO_KM, celular, reais, soDigitos } from "@/lib/formatos";
+import { ESTADOS, ZERO_KM, anoModelo, celular, reais, soDigitos } from "@/lib/formatos";
 import {
   DadosDaNegociacao, errosDoFormulario, type ErrosDaNegociacao,
 } from "@/lib/negociacao";
@@ -13,7 +13,7 @@ import { Aviso, Campo } from "./basicos";
 import { Combo, type Opcao } from "./combo";
 import { consultar, useOpcoesDaFipe, type PrecoDaFipe } from "./fipe";
 import { BotaoEnviar, CampoReais } from "./interativos";
-import { Impresso } from "./papel";
+import { Impresso, Linha, Recibo } from "./papel";
 
 type Valores = Omit<DadosDaNegociacao, "ano_modelo" | "valor_fipe_centavos" | "tipo"> & {
   tipo: TipoVeiculo;
@@ -176,30 +176,33 @@ export function FormularioDaNegociacao({
   });
 
   return (
-    <form onSubmit={enviar} noValidate className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <fieldset className="cartao grid gap-4">
-        <legend className="sr-only">Cliente</legend>
-        <h2 aria-hidden>Cliente</h2>
-        <Campo id="cliente_nome" rotulo="Nome" erro={erros.cliente_nome}>
-          <input
-            {...entrada("cliente_nome")} autoComplete="off" autoFocus={!inicial} maxLength={120}
-            value={v.cliente_nome} onChange={(e) => mudar({ cliente_nome: e.target.value })}
-          />
-        </Campo>
-        <Campo id="cliente_celular" rotulo="Celular com WhatsApp" erro={erros.cliente_celular}>
-          <input
-            {...entrada("cliente_celular")} type="tel" inputMode="numeric" autoComplete="off"
-            placeholder="(11) 99999-9999" value={celular(v.cliente_celular)}
-            onChange={(e) => mudar({ cliente_celular: soDigitos(e.target.value).slice(0, 11) })}
-          />
-        </Campo>
-        <Campo id="cliente_email" rotulo="E-mail (opcional)" erro={erros.cliente_email}>
-          <input
-            {...entrada("cliente_email")} type="email" autoComplete="off"
-            value={v.cliente_email} onChange={(e) => mudar({ cliente_email: e.target.value.trim() })}
-          />
-        </Campo>
-      </fieldset>
+    <form onSubmit={enviar} noValidate className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]">
+      <div className="grid gap-4 lg:row-span-2">
+        <fieldset className="cartao grid gap-4">
+          <legend className="sr-only">Cliente</legend>
+          <h2 aria-hidden>Cliente</h2>
+          <Campo id="cliente_nome" rotulo="Nome" erro={erros.cliente_nome}>
+            <input
+              {...entrada("cliente_nome")} autoComplete="off" autoFocus={!inicial} maxLength={120}
+              value={v.cliente_nome} onChange={(e) => mudar({ cliente_nome: e.target.value })}
+            />
+          </Campo>
+          <Campo id="cliente_celular" rotulo="Celular com WhatsApp" erro={erros.cliente_celular}>
+            <input
+              {...entrada("cliente_celular")} type="tel" inputMode="numeric" autoComplete="off"
+              placeholder="(11) 99999-9999" value={celular(v.cliente_celular)}
+              onChange={(e) => mudar({ cliente_celular: soDigitos(e.target.value).slice(0, 11) })}
+            />
+          </Campo>
+          <Campo id="cliente_email" rotulo="E-mail (opcional)" erro={erros.cliente_email}>
+            <input
+              {...entrada("cliente_email")} type="email" autoComplete="off"
+              value={v.cliente_email} onChange={(e) => mudar({ cliente_email: e.target.value.trim() })}
+            />
+          </Campo>
+        </fieldset>
+        <FichaImpressa v={v} pronta={!pendencia} botao={botao} />
+      </div>
 
       <fieldset className="cartao grid gap-4">
         <legend className="sr-only">Veículo</legend>
@@ -395,7 +398,7 @@ export function FormularioDaNegociacao({
         )}
       </fieldset>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {falha && <div className="grow basis-72"><Aviso tipo="perigo">{falha}</Aviso></div>}
         {pendencia && <p id="pendencia" className="grow basis-72 text-texto">{pendencia}</p>}
         <button type="button" className="botao botao--claro" onClick={() => roteador.back()}>
@@ -410,5 +413,33 @@ export function FormularioDaNegociacao({
         </BotaoEnviar>
       </div>
     </form>
+  );
+}
+
+/** O que já foi preenchido, impresso na hora. Repete o formulário, então o leitor de tela pula. */
+function FichaImpressa({ v, pronta, botao }: { v: Valores; pronta: boolean; botao: string }) {
+  const linhas: [nome: string, valor: string | null][] = [
+    ["Cliente", v.cliente_nome.trim() || null],
+    ["Celular", v.cliente_celular.length >= 10 ? celular(v.cliente_celular) : null],
+    ["Circula em", v.uf ? ESTADOS[v.uf] : null],
+    ["Marca", v.marca || null],
+    ["Modelo", v.modelo || null],
+    ["Ano", v.ano_modelo ? anoModelo(v.ano_modelo) : null],
+    ["Valor FIPE", v.valor_fipe_centavos ? reais(v.valor_fipe_centavos) : null],
+  ];
+  return (
+    <div aria-hidden className="max-lg:hidden">
+      <Recibo>
+        <p className="miudo pb-2">Ficha do cliente</p>
+        <dl className="conta">
+          {linhas.map(([nome, valor]) => (
+            <Linha key={nome} nome={nome}>
+              {valor ? nome === "Modelo" ? valor : <Impresso>{valor}</Impresso> : <span className="text-fraco">falta</span>}
+            </Linha>
+          ))}
+        </dl>
+        {pronta && <p className="picote mt-2 pt-3 font-medium">Tudo certo. Agora clique em {botao}.</p>}
+      </Recibo>
+    </div>
   );
 }

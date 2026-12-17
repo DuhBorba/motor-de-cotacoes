@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { CRETA, ROTA_DA_FIPE, entrar, novaNegociacao } from "./apoio";
+import { CRETA, ROTA_DA_FIPE, entrar, noBanco, novaNegociacao } from "./apoio";
 import { reais } from "../src/lib/formatos.ts";
 
 /** A tela diz o que falta e o que fazer agora, antes de a pessoa errar o clique. */
@@ -180,8 +180,123 @@ test("cada caso da Conferência se repete na tela e dá o mesmo resultado", asyn
   }
 });
 
+test("a tela diz por que aparece um plano só", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  const motivo = page.getByText(/por isso só aparece/);
+  await novaNegociacao(page, unico("Cliente da Ranger"), {
+    uf: "Rio Grande do Sul", marca: "Ford", modelo: "Ranger XL 2.3 16v 137cv 4x2 CD Repower.", ano: 2008, fipe: "49.985,00",
+  });
+  await expect(motivo).toHaveText("Esse veículo é da categoria Caminhonete e Especial. O plano Essencial não tem preço para ele, por isso só aparece o plano Principal.");
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/um-plano.png`, fullPage: true });
+  // Com os dois planos na tela não há o que explicar, e moto não cita plano de carro.
+  await novaNegociacao(page, unico("Cliente do Creta"), CRETA);
+  await expect(page.getByRole("region", { name: "Plano Essencial" })).toBeVisible();
+  await expect(motivo).toHaveCount(0);
+  await novaNegociacao(page, unico("Cliente da Moto"), {
+    tipo: "Moto", uf: "Pernambuco", marca: "HONDA", modelo: "CB 500F", ano: 2018, fipe: "29.465,00",
+  });
+  await expect(page.getByRole("region", { name: "Plano Motocicleta" })).toBeVisible();
+  await expect(motivo).toHaveCount(0);
+});
+
 test("o vendedor não abre um caso da Conferência pelo endereço", async ({ page }) => {
   await entrar(page, "VENDEDOR");
   await page.goto("/negociacoes/nova?caso=P06");
   await expect(page.getByLabel("Nome")).toHaveValue("");
+});
+
+test("a ficha se preenche junto com o formulário, e o botão fica à vista", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await entrar(page, "VENDEDOR");
+  await page.route(ROTA_DA_FIPE, (r) => r.fulfill({ json: { opcoes: [] } }));
+  await page.goto("/negociacoes/nova");
+  const ficha = page.locator(".recibo");
+  await expect(ficha.getByText("falta", { exact: true })).toHaveCount(7);
+  await page.getByLabel("Nome").fill("Marina Duarte");
+  await expect(ficha).toContainText("Marina Duarte");
+  await expect(ficha.getByText("falta", { exact: true })).toHaveCount(6);
+  const botao = await page.getByRole("button", { name: "Ver planos e preços" }).boundingBox();
+  expect(botao!.y + botao!.height, "o botão do próximo passo cabe na primeira tela").toBeLessThan(860);
+});
+
+test("o plano se lê em uma linha por serviço, e o cartão dele diz o preço", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await entrar(page, "ADMIN");
+  await page.goto("/configuracao/planos");
+  await expect(page.getByRole("link", { name: /^Principal/ })).toContainText("A partir de R$ 121,92 por mês");
+  await page.getByRole("link", { name: /^Principal/ }).click();
+  await expect(page.getByRole("heading", { name: "Plano Principal" })).toBeVisible();
+  const meio = async (nome: string) => {
+    const c = (await page.getByRole("button", { name: nome, exact: true }).boundingBox())!;
+    return c.y + c.height / 2;
+  };
+  const campo = (await page.getByLabel("Detalhe de Colisão").boundingBox())!;
+  for (const botao of ["Subir Colisão", "Descer Colisão", "Tirar Colisão"]) {
+    expect(Math.abs((await meio(botao)) - (campo.y + campo.height / 2)), botao).toBeLessThan(3);
+  }
+});
+
+test("no funil dá para achar qualquer ficha: busca, ordem e ver mais", async ({ page }) => {
+  test.setTimeout(90_000);
+  await entrar(page, "VENDEDOR");
+  const nome = unico("Zuleica_100%");
+  await novaNegociacao(page, nome, CRETA);
+  await page.goto("/negociacoes");
+  const busca = page.getByRole("searchbox", { name: "Buscar cliente por nome ou celular" });
+  const novos = page.getByRole("region", { name: "Novo lead" });
+
+  // Curinga digitado é letra comum: "_100%" só acha quem tem isso no nome.
+  await busca.fill("_100%");
+  await busca.press("Enter");
+  await expect(page).toHaveURL(/busca=/);
+  await expect(novos.getByRole("listitem").first()).toContainText("_100%");
+  for (const ficha of await novos.getByRole("listitem").allInnerTexts()) expect(ficha).toContain("_100%");
+  await busca.fill("(11) 95555-0142");
+  await busca.press("Enter");
+  await expect(novos.getByRole("link", { name: nome })).toBeVisible();
+
+  // No celular, a coluna vazia sai da frente do resultado.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await busca.fill(nome);
+  await busca.press("Enter");
+  await expect(page.getByRole("region", { name: "Perdida" })).toBeHidden();
+  await expect(novos.getByRole("link", { name: nome })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 860 });
+
+  // Aspas, vírgula e parêntese não quebram a consulta.
+  await busca.fill('"),or(id.neq.0');
+  await busca.press("Enter");
+  await expect(page.getByText(/^Nenhum cliente com/)).toBeVisible();
+  await page.getByRole("link", { name: "Ver o funil inteiro" }).click();
+
+  // Com mais de 40 na coluna, as outras vêm pelo botão, sem perder a ordem escolhida.
+  const copias = `${nome} cópia`;
+  try {
+    await noBanco(
+      `insert into public.negociacoes (id, vendedor_id, cliente_nome, cliente_celular, tipo, marca, modelo,
+         ano_modelo, valor_fipe_centavos, uf, criada_em, etapa_desde)
+       select gen_random_uuid(), vendedor_id, $2 || ' ' || g, cliente_celular, tipo, marca, modelo,
+         ano_modelo, valor_fipe_centavos, uf, now() - interval '400 days', now() - g * interval '1 day' - interval '300 days'
+       from public.negociacoes, generate_series(1, 45) g where cliente_nome = $1`,
+      [nome, copias],
+    );
+    await page.getByRole("link", { name: "Mais paradas" }).click();
+    await expect(page).toHaveURL(/ordem=paradas/);
+    await expect(novos.getByRole("listitem")).toHaveCount(40);
+    await expect(novos.getByRole("listitem").first()).toContainText(`${copias} 45`);
+    if (FOTOS) await page.screenshot({ path: `${FOTOS}/funil-cheio.png`, fullPage: true });
+    await novos.getByRole("link", { name: "Ver mais de Novo lead" }).click();
+    await expect(page).toHaveURL(/ordem=paradas.*novo_lead=80/);
+    await expect(novos.getByRole("link", { name: `${copias} 1`, exact: true })).toBeVisible();
+  } finally {
+    await noBanco("delete from public.negociacoes where cliente_nome like $1 || ' %' and not exists (select 1 from public.cotacoes c where c.negociacao_id = negociacoes.id)", [copias]);
+  }
+});
+
+test("o funil diz o que fazer em cada etapa", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  await page.goto("/negociacoes");
+  await expect(page.getByRole("region", { name: "Novo lead" })).toContainText("Gere a cotação.");
+  await expect(page.getByRole("region", { name: "Cotação", exact: true })).toContainText("Mande a proposta.");
+  await expect(page.getByRole("region", { name: "Em negociação" })).toContainText("Tire as dúvidas e feche.");
 });

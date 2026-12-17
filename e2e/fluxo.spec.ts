@@ -64,7 +64,7 @@ test("do cliente à proposta aberta sem login, e a venda no funil", async ({ pag
   await page.getByLabel(`Mover ${cliente} para`).selectOption("venda");
   await page.getByRole("button", { name: "Fechar a venda" }).click();
   await expect(coluna("Venda").getByText(cliente)).toBeVisible();
-  await expect(coluna("Venda")).toContainText("R$ 350,15 por mês");
+  await expect(coluna("Venda")).toContainText("R$ 350,15/mês");
 
   expect(problemas).toEqual([]);
 });
