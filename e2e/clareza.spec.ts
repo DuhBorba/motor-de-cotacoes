@@ -250,7 +250,8 @@ test("no funil dá para achar qualquer ficha: busca, ordem e ver mais", async ({
   await busca.press("Enter");
   await expect(page).toHaveURL(/busca=/);
   await expect(novos.getByRole("listitem").first()).toContainText("_100%");
-  for (const ficha of await novos.getByRole("listitem").allInnerTexts()) expect(ficha).toContain("_100%");
+  // `allTextContents`: a ficha longe da tela não é desenhada, e o texto visível dela vem vazio.
+  for (const ficha of await novos.getByRole("listitem").allTextContents()) expect(ficha).toContain("_100%");
   await busca.fill("(11) 95555-0142");
   await busca.press("Enter");
   await expect(novos.getByRole("link", { name: nome })).toBeVisible();
@@ -268,6 +269,7 @@ test("no funil dá para achar qualquer ficha: busca, ordem e ver mais", async ({
   await busca.press("Enter");
   await expect(page.getByText(/^Nenhum cliente com/)).toBeVisible();
   await page.getByRole("link", { name: "Ver o funil inteiro" }).click();
+  await expect(page).toHaveURL(/\/negociacoes$/);
 
   // Com mais de 40 na coluna, as outras vêm pelo botão, sem perder a ordem escolhida.
   const copias = `${nome} cópia`;
@@ -288,6 +290,11 @@ test("no funil dá para achar qualquer ficha: busca, ordem e ver mais", async ({
     await novos.getByRole("link", { name: "Ver mais de Novo lead" }).click();
     await expect(page).toHaveURL(/ordem=paradas.*novo_lead=80/);
     await expect(novos.getByRole("link", { name: `${copias} 1`, exact: true })).toBeVisible();
+    // Só o que está perto da tela é desenhado: com centenas de fichas, o celular não trava.
+    await page.evaluate(() => scrollTo(0, 0));
+    const desenhada = (li: Element) => li.firstElementChild!.checkVisibility({ contentVisibilityAuto: true });
+    await expect.poll(() => novos.getByRole("listitem").first().evaluate(desenhada)).toBe(true);
+    await expect.poll(() => novos.getByRole("listitem").last().evaluate(desenhada)).toBe(false);
   } finally {
     await noBanco("delete from public.negociacoes where cliente_nome like $1 || ' %' and not exists (select 1 from public.cotacoes c where c.negociacao_id = negociacoes.id)", [copias]);
   }

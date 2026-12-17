@@ -9,7 +9,7 @@ import { lerCatalogo } from "@/servidor/catalogo";
 import { montarRetrato } from "@/servidor/cotacao";
 import { FipeIndisponivel, VeiculoNaFipe, precoDaFipe } from "@/servidor/fipe";
 import { dentroDoLimite, ipDeQuemChama } from "@/servidor/sessao";
-import { CodigoDoLink } from "@/servidor/site";
+import { CodigoDoLink, buscaDoSite } from "@/servidor/site";
 
 const campos = DadosDaNegociacao.shape;
 const Tipo = z.enum(["carro", "moto"], "Escolha o tipo do veículo.");
@@ -96,7 +96,7 @@ export async function cotarPeloSite(pedido: PedidoDoSite): Promise<RespostaDoSit
   if (p.veiculo.modo === "fipe") {
     try {
       const { marca, modelo, ano } = p.veiculo;
-      const achado = await precoDaFipe(tipo, marca, modelo, ano);
+      const achado = await buscaDoSite({ tipo, marca, modelo, ano }, () => precoDaFipe(tipo, marca, modelo, ano));
       veiculo = {
         marca: achado.marca, modelo: achado.modelo, valor_fipe_centavos: achado.valor_fipe_centavos,
         ano_modelo: Number(ano.split("-")[0]) === ZERO_KM ? ZERO_KM : achado.ano,

@@ -289,7 +289,9 @@ function Equipe({ d, medida, filtrar, escolhido }: {
               return (
                 <tr key={p.id}>
                   <td className="inteira">
-                    {escolhido ? <b>{p.nome}</b> : <Link href={filtrar(p.id)} scroll={false} className="elo">{p.nome}</Link>}
+                    <span className="digitado">
+                      {escolhido ? <b>{p.nome}</b> : <Link href={filtrar(p.id)} scroll={false} className="elo">{p.nome}</Link>}
+                    </span>
                   </td>
                   <td className="inteira" data-rotulo={medida === "vendas" ? "Vendas" : "Mensalidades"}>
                     <span className="flex items-center gap-3">
@@ -300,7 +302,7 @@ function Equipe({ d, medida, filtrar, escolhido }: {
                   <td className="numero" data-rotulo={medida === "vendas" ? "Mensalidades" : "Vendas"}>
                     {medida === "vendas" ? <Dinheiro centavos={p.mensalidades} /> : <span className="numeros">{p.vendas}</span>}
                   </td>
-                  <td className="numero" data-rotulo="Fecham">
+                  <td className="numero max-xl:whitespace-normal!" data-rotulo="Fecham">
                     {decididas ? <Impresso>{`${Math.round((10 * p.vendas) / decididas)} de cada 10`}</Impresso> : <span className="text-fraco">Sem decisão</span>}
                   </td>
                   <td className="numero" data-rotulo="Em aberto"><Link href={`/negociacoes?vendas=${p.id}`} className="elo numeros" title={`Ver no funil as de ${p.nome}`}>{p.abertas}</Link></td>

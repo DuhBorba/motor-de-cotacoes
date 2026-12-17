@@ -25,7 +25,7 @@ export default async function Pagina() {
             {pessoas.data.map((p) => (
               <tr key={p.id}>
                 <td className="inteira">
-                  <span className="font-medium">{p.nome}{p.id === admin.id && " (você)"}</span>
+                  <span className="digitado font-medium">{p.nome}{p.id === admin.id && " (você)"}</span>
                   <span className="block break-all text-[13px] text-fraco">{p.email}</span>
                 </td>
                 <td data-rotulo="Perfil">{p.papel === "admin" ? "Administrador" : "Vendas"}</td>

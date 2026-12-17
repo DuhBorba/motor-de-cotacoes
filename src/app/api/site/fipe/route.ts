@@ -1,14 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { FipeIndisponivel, consultarFipe, lerConsulta } from "@/servidor/fipe";
 import { dentroDoLimite, ipDeQuemChama } from "@/servidor/sessao";
+import { buscaDoSite } from "@/servidor/site";
 
 const UM_DIA = 86_400;
 
-/**
- * Consulta da página pública, sem login. A FIPE aceita 500 buscas por dia para todo mundo,
- * então o site tem dois tetos: por visitante e, no total, 300 buscas novas por dia. As
- * outras 200 ficam para a equipe. Busca repetida sai da cópia e não conta.
- */
+/** Consulta da página pública, sem login. Tem teto por visitante e o teto do dia, em `buscaDoSite`. */
 export async function GET(req: NextRequest) {
   const lido = lerConsulta(req.nextUrl.searchParams);
   if (!lido.success || lido.data.tipo === "caminhao") {
@@ -17,13 +14,8 @@ export async function GET(req: NextRequest) {
   if (!(await dentroDoLimite(`fipe-site:${await ipDeQuemChama()}`, 120, UM_DIA))) {
     return NextResponse.json({ erro: "Muitas consultas seguidas." }, { status: 429 });
   }
-  const { tipo, marca = "", modelo = "", ano = "" } = lido.data;
-  const nova = await dentroDoLimite(`fipe-busca:${tipo}/${marca}/${modelo}/${ano}`, 1, UM_DIA);
-  if (nova && !(await dentroDoLimite("fipe-site-no-dia", 300, UM_DIA))) {
-    return NextResponse.json({ erro: "A FIPE não respondeu." }, { status: 503 });
-  }
   try {
-    return NextResponse.json(await consultarFipe(lido.data));
+    return NextResponse.json(await buscaDoSite(lido.data, () => consultarFipe(lido.data)));
   } catch (e) {
     if (!(e instanceof FipeIndisponivel)) throw e;
     return NextResponse.json({ erro: "A FIPE não respondeu." }, { status: 503 });

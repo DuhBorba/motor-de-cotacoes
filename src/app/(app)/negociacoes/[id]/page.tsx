@@ -110,7 +110,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
             </div>
           )}
         </Etapas>
-        {etapa === "perdida" && <p className="text-fraco">Motivo: {n.motivo_perda}.</p>}
+        {etapa === "perdida" && <p className="digitado text-fraco">Motivo: {n.motivo_perda}.</p>}
         {etapa === "venda" && n.venda_mensalidade_centavos !== null && n.venda_adesao_centavos !== null && (
           <p>
             Fechou por <Dinheiro centavos={n.venda_mensalidade_centavos} className="font-bold" /> por mês, com
@@ -199,8 +199,8 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
               return (
                 <li key={e.id} className="flex gap-3 border-t border-linha py-2.5">
                   <Icone size={17} aria-hidden className="mt-0.5 flex-none text-fraco" />
-                  <div>
-                    <p className="whitespace-pre-wrap break-words">{e.texto}</p>
+                  <div className="digitado">
+                    <p className="whitespace-pre-wrap">{e.texto}</p>
                     <p className="text-[13px] text-fraco">
                       <Impresso>{dataHoraBr(e.criado_em)}</Impresso>{e.perfis && `, ${e.perfis.nome}`}
                     </p>

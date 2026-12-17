@@ -31,9 +31,12 @@ export function Impresso({ children }: { children: string }) {
   });
 }
 
+/** As linhas em que o valor é texto que alguém digitou. */
+const DIGITADAS = ["Cliente", "E-mail", "Veículo", "Marca", "Modelo"];
+
 /** Linha de conta, dentro de um `dl.conta`: nome, pontinhos, valor. */
 export function Linha({ nome, children }: { nome: string; children: ReactNode }) {
-  return <div><dt>{nome}</dt><dd>{children}</dd></div>;
+  return <div><dt>{nome}</dt><dd className={DIGITADAS.includes(nome) ? "digitado" : undefined}>{children}</dd></div>;
 }
 
 export function Recibo({ children }: { children: ReactNode }) {

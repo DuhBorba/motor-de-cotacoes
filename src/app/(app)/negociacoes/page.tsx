@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { z } from "zod";
 import { LinkBotao } from "@/componentes/interativos";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { ETAPAS, hojeEmBrasilia, soDigitos, type Etapa } from "@/lib/formatos";
@@ -23,7 +24,7 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
   const banco = await bancoDaSessao();
   const pedido = await searchParams;
   const texto = (campo: string) => (typeof pedido[campo] === "string" ? pedido[campo].trim() : "");
-  const filtro = pessoa.papel === "admin" && /^[0-9a-f-]{36}$/.test(texto("vendas")) ? texto("vendas") : "";
+  const filtro = pessoa.papel === "admin" && z.uuid().safeParse(texto("vendas")).success ? texto("vendas") : "";
   const busca = texto("busca").slice(0, 80);
   const ordem = texto("ordem") === "paradas" ? "paradas" : "";
   const quantas = (etapa: Etapa) =>

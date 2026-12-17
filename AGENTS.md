@@ -86,7 +86,8 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
   RLS e só aparece em gravar cotação, proposta pública, cotação pelo site, usuários e limites
   de uso.
 - **A página pública não aceita valor do cliente.** Ela manda os códigos da FIPE, e o servidor
-  busca o preço e calcula. Veículo digitado nunca gera preço.
+  busca o preço e calcula. Veículo digitado nunca gera preço. Busca na FIPE que nasce no site passa por
+  `buscaDoSite()`, que tem o teto do dia.
 - **Negociação do site pode estar sem veículo**, porque o contato é guardado antes. Quem precisa
   do veículo passa por `comVeiculo()`, e a tela escreve `nomeDoVeiculo()`.
 - **Só `gravar_cotacao` escreve em `cotacoes`**, e só `mover_negociacao` muda a etapa.
@@ -110,6 +111,9 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 - **Os números de Vendas saem de `painel_de_vendas`**, que soma no banco e confere o administrador. "Parada"
   é a negociação aberta sem movimento há 3 dias. Função usada no servidor e no navegador mora em
   `src/lib`: a que sai de um arquivo `"use client"` quebra a tela no servidor.
+- **Texto que alguém digitou leva a classe `digitado`**, senão um nome sem espaço empurra a tela para o lado.
+  Parâmetro do endereço é conferido antes de ir ao banco. O `e2e/celular.spec.ts` e o `e2e/enderecos.spec.ts`
+  vigiam.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
   banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 
