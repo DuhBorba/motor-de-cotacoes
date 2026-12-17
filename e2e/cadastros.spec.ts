@@ -100,8 +100,17 @@ test("plano criado do zero pelo administrador chega à proposta, e a proposta n�
   await page.goto(cotacao);
   const naProposta = page.getByRole("region", { name: `Plano ${plano}` });
   await expect(naProposta).toContainText("R$ 412,34");
-  await expect(naProposta).toContainText(servico);
-  await expect(naProposta).toContainText("uma por mês");
+  // Com três planos, o serviço novo tem a própria linha: só este plano cobre.
+  const linha = page.getByRole("region", { name: "O que muda de um plano para o outro" }).getByRole("row", { name: servico });
+  await expect(linha.getByRole("cell", { name: "Não inclui" })).toHaveCount(2);
+  await expect(linha.getByRole("cell", { name: "Uma por mês" })).toHaveCount(1);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cortadas = await page.locator(".comparacao td, .comparacao th").evaluateAll((celulas) =>
+      celulas.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent));
+    expect(cortadas, `texto cortado em ${width}px`).toEqual([]);
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/tres-${width}.png`, fullPage: true });
+  }
   await page.goto("/configuracao/conferencia");
   await expect(page.getByText("10 de 10 casos batem ao centavo.")).toBeVisible();
 });

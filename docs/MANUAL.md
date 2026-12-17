@@ -37,6 +37,12 @@ O preço muda na hora. Quando estiver bom, clique em **Gerar cotação**.
 
 ![Planos, adicionais, cupom e o recibo com a conta](manual/03-planos-e-precos.png)
 
+Logo abaixo dos planos, a tabela **O que muda de um plano para o outro** mostra lado a lado o que cada
+um cobre. Onde falta, está escrito **Não inclui**. O que os dois têm aparece uma vez só, embaixo. O
+cliente vê a mesma tabela na proposta.
+
+![Tabela com o que cada plano cobre](manual/12-o-que-muda.png)
+
 Depois de gerada, a cotação não muda mais. Para outro valor, gere uma nova na mesma negociação.
 
 ## 4. Mande a proposta

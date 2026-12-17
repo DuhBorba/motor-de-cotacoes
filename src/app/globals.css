@@ -589,6 +589,85 @@
     }
   }
 
+  /* Comparação dos planos. Mede o próprio espaço: na tela de cotar ela vive numa coluna estreita. */
+  .comparacao {
+    container-type: inline-size;
+  }
+  .comparacao table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .comparacao :is(th, td) {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--color-linha);
+    text-align: left;
+    vertical-align: top;
+  }
+  .comparacao tbody th {
+    padding-left: 0;
+    font-weight: 500;
+  }
+  .comparacao thead :is(th, td) {
+    padding-block: 10px;
+    border-bottom: 1.5px solid var(--color-tinta);
+    font-family: var(--font-titulo);
+    font-size: 18px;
+  }
+  .comparacao tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+  /* Amarelo é só do plano escolhido. */
+  .comparacao [data-escolhido] {
+    background: var(--color-faixa-clara);
+  }
+  @container (min-width: 560px) {
+    .comparacao ul {
+      columns: 2;
+      column-gap: 40px;
+    }
+  }
+  @container (max-width: 559px) {
+    .comparacao table,
+    .comparacao :is(thead, tbody) {
+      display: block;
+    }
+    .comparacao tr {
+      display: grid;
+      grid-template-columns: repeat(var(--planos), minmax(0, 1fr));
+    }
+    .comparacao thead td {
+      display: none;
+    }
+    .comparacao :is(th, td) {
+      padding: 8px 10px;
+    }
+    /* O assunto ocupa a linha de cima, e os planos ficam lado a lado embaixo. */
+    .comparacao tbody th {
+      grid-column: 1 / -1;
+      padding: 12px 0 4px;
+      border-bottom: 0;
+      font-weight: 600;
+    }
+    .comparacao thead th {
+      font-size: 16px;
+    }
+    /* Três planos ou mais: o sinal sobe e a letra diminui, para o valor não ser cortado. */
+    .comparacao--muitos tbody td {
+      padding-inline: 5px;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .comparacao--muitos tbody td > span {
+      flex-direction: column;
+    }
+    .comparacao--muitos thead th {
+      padding-inline: 5px;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+  }
+
   /* Janela */
   dialog.janela {
     /* Aberta de dentro de uma coluna de números, herdaria o alinhamento dela. */

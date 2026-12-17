@@ -86,6 +86,9 @@ test("imagens do manual", async ({ page, browser }) => {
   await principal.getByLabel(/Vidros em geral/).check();
   await page.getByRole("radio", { name: "10%" }).click();
   await foto(page, "03-planos-e-precos");
+  const muda = page.getByRole("region", { name: "O que muda de um plano para o outro" });
+  await muda.scrollIntoViewIfNeeded();
+  await muda.screenshot({ path: "docs/manual/12-o-que-muda.png" });
   await page.getByRole("button", { name: "Gerar cotação" }).click();
   await expect(page.getByText("Cotação gerada.")).toBeVisible();
   await foto(page, "04-enviar-a-proposta");
