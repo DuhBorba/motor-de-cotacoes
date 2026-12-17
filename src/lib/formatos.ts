@@ -24,6 +24,31 @@ export function lerReais(texto: string): number | null {
   return Number.isSafeInteger(centavos) ? centavos : null;
 }
 
+/** Pontos de milhar e até dois centavos, sem mexer no que falta digitar. Null se passar de 9 dígitos. */
+function arrumarReais(texto: string): string | null {
+  const [inteiros, ...centavos] = texto.replace(/[^\d,]/g, "").split(",");
+  const limpos = inteiros.replace(/^0+(?=\d)/, "");
+  if (limpos.length > 9) return null;
+  const milhares = limpos.replace(/\B(?=(\d{3})+$)/g, ".");
+  return centavos.length ? `${milhares || "0"},${centavos.join("").slice(0, 2)}` : milhares;
+}
+
+/**
+ * O campo de dinheiro a cada tecla: o texto arrumado e onde o cursor fica. O ponto que a tela pôs
+ * não conta como letra, e `apagandoParaFrente` pula por cima dele. Null recusa a tecla.
+ */
+export function digitarReais(
+  texto: string, cursor: number, apagandoParaFrente = false,
+): { texto: string; cursor: number } | null {
+  const arrumado = arrumarReais(texto);
+  if (arrumado === null) return null;
+  let faltam = (arrumarReais(texto.slice(0, cursor)) ?? "").replace(/\./g, "").length;
+  let onde = 0;
+  for (; faltam > 0 && onde < arrumado.length; onde++) if (arrumado[onde] !== ".") faltam--;
+  if (apagandoParaFrente && arrumado[onde] === ".") onde++;
+  return { texto: arrumado, cursor: onde };
+}
+
 export const soDigitos = (texto: string) => texto.replace(/\D/g, "");
 
 export function celular(digitos: string): string {
