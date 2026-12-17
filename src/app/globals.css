@@ -138,6 +138,10 @@
     background: var(--color-chao);
     color: var(--color-fraco);
   }
+  .entrada[readonly] {
+    background: var(--color-chao);
+    cursor: not-allowed;
+  }
   .entrada[aria-invalid="true"] {
     border-color: var(--color-perigo);
   }

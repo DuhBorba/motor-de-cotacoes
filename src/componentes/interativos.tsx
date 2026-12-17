@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, Lock, X } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { lerReais, reais } from "@/lib/formatos";
+import { digitarReais, lerReais, reais } from "@/lib/formatos";
 
 /** A faixa da pista correndo: o sinal de espera do sistema. O pai precisa ser `relative`. */
 export const Correndo = ({ ativa }: { ativa: boolean }) => (
@@ -82,7 +82,7 @@ export function Janela({
   );
 }
 
-/** Campo em reais. Guarda centavos e arruma o texto ao sair do campo. */
+/** Campo em reais. Guarda centavos, põe os pontos a cada tecla e completa os centavos ao sair. */
 export function CampoReais({
   id, valor, aoMudar, baixa, vazio = false, semPrefixo = false, ...resto
 }: {
@@ -102,6 +102,12 @@ export function CampoReais({
     setUltimo(valor);
     if (lerReais(texto) !== valor) setTexto(valor === null ? "" : reais(valor).slice(3));
   }
+  const escrever = (novo: string) => {
+    const lido = lerReais(novo);
+    setTexto(novo);
+    setUltimo(lido);
+    aoMudar(lido);
+  };
   const invalido = texto.trim() !== "" ? lerReais(texto) === null : !vazio && resto.required;
   return (
     <div className="relative">
@@ -122,10 +128,22 @@ export function CampoReais({
         value={texto}
         aria-invalid={invalido && texto !== "" ? true : undefined}
         onChange={(e) => {
-          setTexto(e.target.value);
-          const lido = e.target.value.trim() === "" ? null : lerReais(e.target.value);
-          setUltimo(lido);
-          aoMudar(lido);
+          const campo = e.target;
+          const paraFrente = (e.nativeEvent as InputEvent).inputType === "deleteContentForward";
+          const novo = digitarReais(campo.value, campo.selectionStart ?? campo.value.length, paraFrente);
+          if (!novo) return;
+          // O texto já arrumado no campo segura o cursor: o React não escreve por cima do que é igual.
+          campo.value = novo.texto;
+          campo.setSelectionRange(novo.cursor, novo.cursor);
+          escrever(novo.texto);
+        }}
+        onPaste={(e) => {
+          // Planilha escreve 77829.50. Sem isto o ponto sairia, e o valor ficaria cem vezes maior.
+          const colado = e.clipboardData.getData("text").trim();
+          const lido = /\.\d{1,2}$/.test(colado) ? lerReais(colado) : null;
+          if (lido === null || resto.readOnly) return;
+          e.preventDefault();
+          escrever(reais(lido).slice(3));
         }}
         onBlur={(e) => {
           const lido = lerReais(texto);
@@ -133,6 +151,9 @@ export function CampoReais({
           resto.onBlur?.(e);
         }}
       />
+      {resto.readOnly && (
+        <Lock size={15} aria-hidden className="pointer-events-none absolute inset-y-0 right-3.5 my-auto text-fraco" />
+      )}
     </div>
   );
 }

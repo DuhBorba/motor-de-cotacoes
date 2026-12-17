@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CRETA, ROTA_DA_FIPE, entrar, novaNegociacao } from "./apoio";
 
 const unico = (nome: string) => `${nome} ${Date.now().toString(36)}`;
@@ -260,6 +260,41 @@ test("marca digitada pelo apelido: a tela oferece o nome da FIPE e o carro é co
   await expect(page.getByRole("region", { name: "Plano Principal" })).toBeVisible();
 });
 
+const colar = (campo: Locator, texto: string) =>
+  campo.evaluate((e, t) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text", t);
+    e.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, texto);
+
+test("o campo de dinheiro põe os pontos a cada tecla, sem perder o lugar do cursor", async ({ page }) => {
+  await entrar(page, "VENDEDOR");
+  await page.route(ROTA_DA_FIPE, (r) => r.fulfill({ json: { opcoes: [] } }));
+  await page.goto("/negociacoes/nova");
+  await page.getByRole("button", { name: "Digitar o veículo à mão" }).click();
+  const valor = page.getByLabel("Valor FIPE");
+  await valor.pressSequentially("77829");
+  await expect(valor).toHaveValue("77.829");
+  await valor.pressSequentially(",5");
+  await expect(valor).toHaveValue("77.829,5");
+
+  // No meio do número: escreve e apaga onde a pessoa está, passando pelo ponto.
+  await valor.fill("77.829");
+  for (let i = 0; i < 3; i++) await valor.press("ArrowLeft");
+  await valor.press("Backspace");
+  await valor.press("Backspace");
+  await expect(valor).toHaveValue("7.829");
+  await valor.pressSequentially("12");
+  await expect(valor).toHaveValue("712.829");
+
+  await valor.fill("");
+  await valor.pressSequentially("43432432432432432432");
+  await expect(valor).toHaveValue("434.324.324");
+  await colar(valor, "77829.50");
+  await expect(valor).toHaveValue("77.829,50");
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/digitado.png`, fullPage: true });
+});
+
 test("escolher na FIPE preenche o valor sozinho, e o preço sai", async ({ page }) => {
   await entrar(page, "VENDEDOR");
   // Respostas no formato da nossa rota, para o teste não gastar a cota diária da FIPE.
@@ -282,7 +317,14 @@ test("escolher na FIPE preenche o valor sozinho, e o preço sai", async ({ page 
     await page.getByRole("combobox", { name: campo, exact: true }).click();
     await page.getByRole("option", { name: opcao }).click();
   }
-  await expect(page.getByLabel("Valor FIPE")).toHaveValue("77.829,00");
+  const valor = page.getByLabel("Valor FIPE");
+  await expect(valor).toHaveValue("77.829,00");
+  // O que veio da tabela não muda sem querer, nem digitando nem colando.
+  await expect(valor).not.toBeEditable();
+  await valor.press("1");
+  await colar(valor, "10.50");
+  await expect(valor).toHaveValue("77.829,00");
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/fipe.png`, fullPage: true });
   await page.getByRole("button", { name: "Ver planos e preços" }).click();
   await expect(page.getByRole("region", { name: "Plano Principal" })).toContainText("R$ 329,05");
 });

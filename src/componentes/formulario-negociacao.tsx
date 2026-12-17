@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { Resposta } from "@/servidor/banco";
-import { ESTADOS, ZERO_KM, celular, reais, soDigitos } from "@/lib/formatos";
+import { ESTADOS, ZERO_KM, celular, soDigitos } from "@/lib/formatos";
 import {
   DadosDaNegociacao, errosDoFormulario, type ErrosDaNegociacao,
 } from "@/lib/negociacao";
@@ -311,15 +311,17 @@ export function FormularioDaNegociacao({
             )}
           </Campo>
           <Campo
-            id="valor_fipe_centavos" rotulo="Valor FIPE" erro={erros.valor_fipe_centavos}
+            id="valor_fipe_centavos" rotulo="Valor FIPE"
+            erro={manual || ano ? erros.valor_fipe_centavos : undefined}
             dica={
-              referencia && !manual
-                ? `Tabela de ${referencia}. Dá para corrigir.`
-                : v.valor_fipe_centavos ? reais(v.valor_fipe_centavos) : undefined
+              manual ? undefined
+                : referencia && v.valor_fipe_centavos !== null
+                  ? `Tabela de ${referencia}. Para usar outro valor, digite o veículo à mão.`
+                  : "Aparece sozinho quando você escolhe o ano."
             }
           >
             <CampoReais
-              id="valor_fipe_centavos" valor={v.valor_fipe_centavos}
+              id="valor_fipe_centavos" valor={v.valor_fipe_centavos} readOnly={!manual}
               placeholder={ano && v.valor_fipe_centavos === null && !manual ? "Buscando..." : "0,00"}
               aoMudar={(valor_fipe_centavos) => mudar({ valor_fipe_centavos })}
             />

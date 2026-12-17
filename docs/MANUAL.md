@@ -12,7 +12,8 @@ O endereço do sistema abre na página em que o cliente cota sozinho. Para entra
 ## 2. Cadastre o cliente e o veículo
 
 Clique em **Nova negociação**. Preencha o nome e o celular do cliente, o estado onde o
-veículo circula, a marca, o modelo e o ano. O valor FIPE aparece sozinho, e você pode corrigir.
+veículo circula, a marca, o modelo e o ano. O valor FIPE aparece sozinho e não muda.
+Para usar outro valor, clique em **Digitar o veículo à mão**: os dados continuam preenchidos.
 
 O estado importa: é ele que define a tabela de preços.
 
