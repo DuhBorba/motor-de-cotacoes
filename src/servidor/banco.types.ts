@@ -541,6 +541,9 @@ isOneToOne: false
 "mover_negociacao":
 { Args: { "p_cotacao"?: string,"p_etapa": string,"p_motivo"?: string,"p_negociacao": string,"p_plano"?: string }; Returns: undefined
                            },
+"painel_de_vendas":
+{ Args: { "p_antes_ate": string,"p_antes_de": string,"p_ate": string,"p_base"?: string,"p_de": string,"p_origem"?: string,"p_tipo"?: string,"p_vendedor"?: string }; Returns: Json
+                           },
 "receber_do_site":
 { Args: { "p_codigo": string,"p_contato": Json,"p_id": string,"p_veiculo"?: Json }; Returns: {
               "negociacao": string,"vendedor": string

@@ -1,12 +1,15 @@
 import { ChevronRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
+import { Colunas, Fita } from "@/componentes/graficos";
 import { Copiar, LinkBotao } from "@/componentes/interativos";
 import { Dinheiro, Impresso } from "@/componentes/papel";
 import {
   NOME_ETAPA, celular, dataBr, diasEntre, haQuanto, hojeEmBrasilia, nomeDoVeiculo, numeroCotacao,
 } from "@/lib/formatos";
+import { emColunas, lerPeriodo, nomeDoIntervalo, type Periodo } from "@/lib/periodo";
 import { bancoDaSessao } from "@/servidor/banco";
+import { lerPainel, type PainelDeVendas } from "@/servidor/painel";
 import { exigirPessoa } from "@/servidor/sessao";
 import { chamarClienteDoSite, linkParaCotar } from "@/servidor/site";
 
@@ -21,7 +24,8 @@ export default async function Inicio() {
   const banco = await bancoDaSessao();
   const hoje = hojeEmBrasilia();
 
-  const [resumoLido, doSite, leads, vistas, vencendo] = await Promise.all([
+  const mes = lerPeriodo({}, hoje);
+  const [resumoLido, doSite, leads, vistas, vencendo, painel] = await Promise.all([
     banco.rpc("resumo_do_inicio"),
     banco
       .from("negociacoes")
@@ -42,6 +46,7 @@ export default async function Inicio() {
       .eq("status", "ok").gte("valida_ate", hoje)
       .in("negociacoes.etapa", ABERTAS)
       .order("valida_ate").limit(5),
+    pessoa.papel === "admin" ? lerPainel(banco, mes) : null,
   ]);
   const erro = resumoLido.error ?? doSite.error ?? leads.error ?? vistas.error ?? vencendo.error;
   if (erro) throw new Error(erro.message);
@@ -115,6 +120,8 @@ export default async function Inicio() {
         ))}
       </ul>
 
+      {painel && <MesDaEquipe painel={painel} mes={mes} hoje={hoje} />}
+
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Lista titulo="Clientes que abriram a proposta" vazio="Quando um cliente abrir o link, ele aparece aqui.">
           {vistas.data?.map((v) => (
@@ -151,6 +158,53 @@ export default async function Inicio() {
         </Lista>
       </div>
     </>
+  );
+}
+
+/** O mês em duas olhadas, para quem administra. O resto está na tela Vendas. */
+function MesDaEquipe({ painel: d, mes, hoje }: { painel: PainelDeVendas; mes: Periodo; hoje: string }) {
+  const { pontos } = emColunas(d.dias, mes.de, mes.ate);
+  const vendeu = d.equipe.filter((p) => p.vendas > 0).sort((a, b) => b.vendas - a.vendas).slice(0, 4);
+  return (
+    <section aria-label="Vendas do mês" className="cartao mb-5 grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
+        <div>
+          <h2>Vendas do mês</h2>
+          <p className="text-texto">
+            <Impresso>{`${mes.nome}. ${d.agora.vendas === 1 ? "1 venda" : `${d.agora.vendas} vendas`}, contra ${d.antes.vendas} no mesmo pedaço do mês passado.`}</Impresso>
+          </p>
+        </div>
+        <LinkBotao href="/vendas" className="botao--claro botao--baixo">Ver todos os gráficos</LinkBotao>
+      </div>
+      {d.agora.vendas === 0 ? (
+        <p className="picote pt-3 text-fraco lg:col-span-2">Nenhuma venda ainda neste mês.</p>
+      ) : (
+        <>
+          <Colunas
+            medida="vendas" descricao="Vendas por dia deste mês. Use as setas para andar."
+            pontos={pontos.map((p) => ({ valor: p.vendas, rotulo: nomeDoIntervalo(p.de, p.ate, hoje), curto: dataBr(p.de).slice(0, 5) }))}
+          />
+          <div>
+            <h3>Quem mais vendeu</h3>
+            <ul>
+              {vendeu.map((p) => (
+                <Fita
+                  key={p.id} valor={p.vendas} parte={p.vendas / vendeu[0].vendas}
+                  nome={<Link href={`/vendas?vendedor=${p.id}`} className="hover:underline">{p.nome}</Link>}
+                />
+              ))}
+            </ul>
+            {d.paradas > 0 && (
+              <p className="picote mt-2 pt-3">
+                <span className="etiqueta etiqueta--faixa numeros mr-1.5">{d.paradas}</span>
+                {d.paradas === 1 ? "negociação parada" : "negociações paradas"} há mais de 3 dias.{" "}
+                <Link href="/vendas#paradas" className="elo">Cobrar</Link>
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

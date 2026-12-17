@@ -496,6 +496,11 @@
   .pilula input {
     cursor: pointer;
   }
+  .pilula--baixa > span {
+    min-height: 38px;
+    padding-inline: 13px;
+    font-size: 14px;
+  }
   .pilula input:disabled {
     cursor: not-allowed;
   }
@@ -666,6 +671,124 @@
       font-size: 13px;
       overflow-wrap: anywhere;
     }
+  }
+
+  /* Gráfico: tinta é o período de agora, cinza é o anterior, e amarelo é o que está apontado. */
+  .grafico {
+    position: relative;
+    /* Estica até a altura do vizinho, sem encolher. */
+    flex: 1 0 232px;
+    min-height: 232px;
+    max-height: 320px;
+    
+    border-radius: 6px;
+  }
+  .grafico-area {
+    position: absolute;
+    inset: 22px 0 26px 58px;
+  }
+  .grafico-valor,
+  .grafico-dia {
+    position: absolute;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-fraco);
+    white-space: nowrap;
+  }
+  .grafico-valor {
+    right: calc(100% + 8px);
+    translate: 0 50%;
+  }
+  .grafico-dia {
+    top: calc(100% + 7px);
+    translate: -50% 0;
+  }
+  .grafico-linha {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background: var(--color-linha);
+  }
+  .grafico-coluna {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    padding-inline: 1px;
+  }
+  .grafico-coluna > i {
+    width: 100%;
+    max-width: 22px;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-tinta);
+    transition: height 0.25s;
+  }
+  .grafico-coluna[data-apontada] {
+    background: linear-gradient(var(--color-fundo), var(--color-fundo)) center / min(100%, 30px) 100% no-repeat;
+  }
+  .grafico-coluna[data-apontada] > i {
+    background: var(--color-faixa);
+    box-shadow: inset 0 0 0 1.5px var(--color-tinta);
+  }
+  .grafico-coluna > b {
+    position: absolute;
+    padding-bottom: 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .grafico-traco {
+    fill: none;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .grafico-ponto {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-papel);
+    border-radius: 99px;
+    translate: -50% 50%;
+  }
+  .grafico-balao {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% - 34px);
+    display: grid;
+    min-width: 132px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: var(--color-tinta);
+    color: var(--color-papel);
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: nowrap;
+    translate: -50% 0;
+    pointer-events: none;
+    box-shadow: var(--shadow-menu);
+  }
+  .grafico-balao > b {
+    font-size: 15px;
+  }
+  .fita {
+    display: block;
+    height: 8px;
+    margin-top: 3px;
+    border-radius: 2px 4px 4px 2px;
+    background: var(--color-fundo);
+  }
+  .fita > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-tinta);
+  }
+  .fita--faixa > i {
+    background: var(--color-faixa);
+    box-shadow: inset 0 0 0 1px var(--color-tinta);
   }
 
   /* Janela */

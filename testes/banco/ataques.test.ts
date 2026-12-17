@@ -116,6 +116,8 @@ describe("guardas do banco", () => {
       // Configuração: conferem administrador por dentro.
       "duplicar_tabela",
       "mover_negociacao",
+      // Vendas da equipe: confere administrador por dentro.
+      "painel_de_vendas",
       // Apoio das policies, sem parâmetro.
       "privado.exigir_admin",
       "privado.sou_admin",

@@ -22,6 +22,10 @@ const GRUPOS = [
     itens: [{ href: "/cotacoes", nome: "Histórico e propostas" }],
   },
 ];
+/** Os números da equipe ficam logo abaixo do Início, só para quem administra. */
+const GRUPOS_DO_ADMIN = [
+  { nome: null, itens: [...GRUPOS[0].itens, { href: "/vendas", nome: "Vendas" }] }, ...GRUPOS.slice(1),
+];
 const CONFIGURACAO = {
   nome: "Configuração",
   itens: [
@@ -44,7 +48,7 @@ export function Menu({
 }) {
   const caminho = usePathname();
   const [aberto, setAberto] = useState(false);
-  const grupos = pessoa.papel === "admin" ? [...GRUPOS, CONFIGURACAO] : GRUPOS;
+  const grupos = pessoa.papel === "admin" ? [...GRUPOS_DO_ADMIN, CONFIGURACAO] : GRUPOS;
   // O item mais específico que casa com o endereço é o ativo.
   const ativo = grupos
     .flatMap((g) => g.itens)
