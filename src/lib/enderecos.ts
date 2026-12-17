@@ -4,7 +4,7 @@ const PUBLICAS = [
 ];
 
 /** As telas do sistema. Pasta nova em `app/(app)` entra aqui, e o teste cobra. */
-export const PARTES_DO_SISTEMA = ["negociacoes", "cotacoes", "perfil", "configuracao"];
+export const PARTES_DO_SISTEMA = ["vendas", "negociacoes", "cotacoes", "perfil", "configuracao"];
 
 export type Rumo = "seguir" | "site" | "entrar" | "recusar" | "inexistente";
 

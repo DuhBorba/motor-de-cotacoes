@@ -19,6 +19,7 @@
     "db:seed": "node --env-file=.env.local scripts/importar-catalogo.mts",
     "env:local": "node scripts/env-local.mjs",
     "usuarios:teste": "node --env-file=.env.local scripts/usuarios-teste.mts",
+    "vendas:exemplo": "node --env-file=.env.local scripts/vendas-exemplo.mts",
     "test:telas": "playwright test"
   },
   "dependencies": {
