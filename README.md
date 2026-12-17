@@ -15,7 +15,7 @@ A Via é uma marca fictícia, criada para este projeto.
 
 ![Planos e preços de um veículo](docs/manual/03-planos-e-precos.png)
 
-- **Como usar:** [manual de como cotar](docs/MANUAL.md)
+- **Como usar:** manual de como cotar, em [PDF](docs/como-cotar.pdf) e [na página](docs/MANUAL.md)
 - **O que foi decidido e o que ficou de fora:** [decisões](docs/DECISOES.md)
 - **O pedido original:** [playbook](docs/teste/playbook.md) e [dados](docs/teste/dados.json)
 
