@@ -584,6 +584,17 @@ describe("configuração pelo administrador", () => {
     }
   });
 
+  it("cadastro em uso não é apagado, mesmo sem passar pela tela", async () => {
+    const apagar = async (tabela: "bases" | "regionais" | "servicos" | "planos", id: string) =>
+      (await admin.banco.from(tabela).delete().eq("id", id)).error?.code;
+    const { data: base } = await servico.from("perfis").select("base_id").limit(1).single();
+    const { data: servicoUsado } = await servico.from("plano_servicos").select("servico_id").limit(1).single();
+    expect(await apagar("bases", base!.base_id)).toBe("23503");
+    expect(await apagar("servicos", servicoUsado!.servico_id)).toBe("23503");
+    expect(await apagar("regionais", "sudeste")).toBe("23503");
+    expect(await apagar("planos", "principal")).toBe("23503");
+  });
+
   it("recusa faixa sobreposta e desfaz tudo", async () => {
     const faixa = (de: number, ate: number) => ({
       fipe_de_centavos: de, fipe_ate_centavos: ate, adesao_centavos: null,

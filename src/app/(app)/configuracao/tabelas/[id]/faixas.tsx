@@ -285,7 +285,7 @@ function Editor({
         <button type="button" className="botao botao--claro" onClick={incluir}>
           <Plus size={17} aria-hidden /> Incluir faixa
         </button>
-        <BotaoEnviar enviando={salvando} disabled={!mudou}>Salvar faixas</BotaoEnviar>
+        <BotaoEnviar enviando={salvando} disabled={!mudou} title={mudou ? undefined : "Nada mudou ainda"}>Salvar faixas</BotaoEnviar>
       </div>
       <p className="dica">
         O fim da última faixa é o teto da categoria. Mensalidade em branco: o plano não aparece

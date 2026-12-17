@@ -9,7 +9,7 @@ export default async function Pagina({ params }: PageProps<"/configuracao/planos
   await exigirAdmin();
   const { id } = await params;
   const banco = await bancoDaSessao();
-  const [plano, regionais, servicos, adicionais] = await Promise.all([
+  const [plano, regionais, servicos, adicionais, mensalidades] = await Promise.all([
     banco
       .from("planos")
       .select(
@@ -20,6 +20,7 @@ export default async function Pagina({ params }: PageProps<"/configuracao/planos
     banco.from("regionais").select("id, nome").order("nome"),
     banco.from("servicos").select("id, nome").order("nome"),
     banco.from("adicionais").select("id, nome, preco_centavos").order("nome"),
+    banco.from("faixa_mensalidades").select("*", { count: "exact", head: true }).eq("plano_id", id),
   ]);
   if (!plano.data) notFound();
   if (regionais.error || servicos.error || adicionais.error) {
@@ -55,7 +56,7 @@ export default async function Pagina({ params }: PageProps<"/configuracao/planos
         <section className="cartao">
           <h2 className="mb-4">Dados do plano</h2>
           <DadosDoPlano
-            regionais={regionais.data}
+            regionais={regionais.data} temPreco={Boolean(mensalidades.count)}
             plano={{
               id: p.id, nome: p.nome, descricao: p.descricao, ordem: p.ordem, regionais: atende,
               tipo_veiculo: p.tipo_veiculo as Plano["tipo_veiculo"],

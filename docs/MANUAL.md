@@ -58,6 +58,11 @@ arraste no computador. Ao mover para **Venda**, você diz qual plano o cliente f
 
 ![Funil com cinco etapas](manual/06-funil.png)
 
+Dentro da negociação, as etapas aparecem em ordem, com setas, e a tela diz qual é o próximo passo.
+O que ainda não dá para escolher fica apagado, com um cadeado. Passe o mouse por cima para ver o motivo.
+
+![Etapas da negociação, com o próximo passo](manual/11-etapas.png)
+
 O **Início** mostra quem chegou pelo site, quem abriu a proposta, quais vencem primeiro e quem
 ainda espera cotação.
 

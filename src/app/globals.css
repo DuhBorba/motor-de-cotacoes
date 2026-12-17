@@ -488,8 +488,14 @@
     outline: 2px solid var(--color-tinta);
     outline-offset: 2px;
   }
+  .pilula input {
+    cursor: pointer;
+  }
+  .pilula input:disabled {
+    cursor: not-allowed;
+  }
   .pilula input:disabled + span {
-    opacity: 0.5;
+    opacity: 0.45;
   }
   .pilula input:disabled + span:has(.correndo[data-ativa]) {
     opacity: 1;
@@ -580,6 +586,9 @@
 
   /* Janela */
   dialog.janela {
+    /* Aberta de dentro de uma coluna de números, herdaria o alinhamento dela. */
+    text-align: left;
+    white-space: normal;
     margin: auto;
     width: min(560px, calc(100vw - 24px));
     max-height: calc(100dvh - 32px);

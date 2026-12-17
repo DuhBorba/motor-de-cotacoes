@@ -129,11 +129,13 @@ test("regional e base: criar, editar e apagar", async ({ page }) => {
   await apagarNaJanela(page);
   await expect(page.getByText(base)).toHaveCount(0);
 
-  // Base com gente dentro não some: o banco segura e a tela explica.
+  // Base com gente dentro não some: o botão já nasce travado e diz o que fazer.
   await page.getByRole("button", { name: "Editar Ligados Internos" }).click();
-  await janela(page).getByRole("button", { name: "Apagar", exact: true }).click();
-  await janela(page).getByRole("button", { name: "Sim, apagar" }).click();
-  await expect(janela(page).getByText(/não dá para apagar|em uso|ainda/i)).toBeVisible();
+  await expect(janela(page).getByRole("button", { name: "Apagar", exact: true })).toBeDisabled();
+  await expect(janela(page).getByText(/Tem \d+ pessoas? nessa base\. Mude a base delas em Usuários/)).toBeVisible();
+  await expect(janela(page)).toHaveCSS("text-align", "left");
+  await expect(janela(page)).toHaveCSS("white-space", "normal");
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/base.png` });
 
   await page.goto("/configuracao/regionais");
   await page.getByRole("button", { name: `Editar ${regional} B` }).click();
@@ -151,10 +153,19 @@ test("arrastar o cartão muda a etapa, e perdida exige o motivo", async ({ page 
   const coluna = (nome: string) => page.getByRole("region", { name: nome, exact: true });
   const cartao = page.getByRole("listitem").filter({ hasText: cliente });
 
-  // Sem cotação não avança: o cartão volta e a tela diz por quê.
-  await cartao.dragTo(coluna("Em negociação"));
-  const recusa = page.getByText("Gere uma cotação com plano para avançar.");
-  await expect(recusa).toBeInViewport();
+  // Sem cotação não avança: enquanto a ficha está na mão, a coluna já diz por quê.
+  const mover = page.getByLabel(`Mover ${cliente} para`);
+  await expect(mover.getByRole("option", { name: "Venda (falta gerar a cotação)" })).toBeDisabled();
+  await expect(mover.getByRole("option", { name: "Perdida" })).toBeEnabled();
+  await cartao.hover();
+  await page.mouse.down();
+  await coluna("Em negociação").hover();
+  for (const nome of ["Cotação", "Em negociação", "Venda"]) {
+    await expect(coluna(nome).getByText("Falta gerar a cotação")).toBeVisible();
+  }
+  await expect(coluna("Perdida").getByText("Falta gerar a cotação")).toHaveCount(0);
+  if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/funil.png`, clip: { x: 0, y: 0, width: 1366, height: 760 } });
+  await page.mouse.up();
   await expect(coluna("Novo lead").getByText(cliente)).toBeVisible();
 
   await cartao.getByRole("link").first().click();

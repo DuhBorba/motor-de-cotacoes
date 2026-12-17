@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Cabecalho, Vazio } from "@/componentes/basicos";
 import { Dinheiro, Impresso, Linha } from "@/componentes/papel";
 import {
-  ESTADOS, NOME_ETAPA, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia,
+  ESTADOS, NOME_MOTIVO, anoModelo, celular, dataBr, dataHoraBr, hojeEmBrasilia,
   linkWhatsApp, nomeDoVeiculo, numeroCotacao, placa, reais, type Etapa,
 } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -37,7 +37,11 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
   if (!n) notFound();
   const hoje = hojeEmBrasilia();
   const etapa = n.etapa as Etapa;
-  const semPlano = cotacoes?.[0]?.status === "fora_da_tabela" && etapa === "cotacao";
+  const andamento = {
+    temVeiculo: n.marca !== null,
+    temCotacao: Boolean(cotacoes?.length),
+    validade: cotacoes?.filter((c) => c.status === "ok").map((c) => c.valida_ate).sort().at(-1) ?? null,
+  };
 
   return (
     <>
@@ -64,17 +68,12 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]">)
       </Cabecalho>
 
       <section className="cartao mb-4 grid gap-3">
-        <Etapas id={n.id} cliente={n.cliente_nome} atual={etapa} />
+        <Etapas id={n.id} cliente={n.cliente_nome} atual={etapa} andamento={andamento} hoje={hoje} />
         {etapa === "perdida" && <p className="text-fraco">Motivo: {n.motivo_perda}.</p>}
         {etapa === "venda" && n.venda_mensalidade_centavos !== null && n.venda_adesao_centavos !== null && (
           <p>
             Fechou por <Dinheiro centavos={n.venda_mensalidade_centavos} className="font-bold" /> por mês, com
             adesão de <Dinheiro centavos={n.venda_adesao_centavos} />.
-          </p>
-        )}
-        {semPlano && (
-          <p className="text-fraco">
-            O veículo ficou fora da tabela. Corrija os dados e cote de novo, ou marque como {NOME_ETAPA.perdida.toLowerCase()}.
           </p>
         )}
       </section>

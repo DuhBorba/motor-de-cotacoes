@@ -102,17 +102,43 @@ test("link que abre tela e troca de etapa também mostram a espera", async ({ pa
   preso.soltar();
   await expect(page).toHaveURL(/\/cotacoes$/);
 
+  // Sem cotação, o que ainda não dá para escolher já aparece travado, com o motivo.
   await page.goto(negociacao);
+  const etapas = page.getByRole("radiogroup", { name: "Etapa da negociação" });
+  const radio = (nome: string) => etapas.getByRole("radio", { name: nome });
+  for (const nome of ["Cotação", "Em negociação", "Venda"]) {
+    await expect(radio(nome)).toBeDisabled();
+    await expect(radio(nome)).toHaveCSS("cursor", "not-allowed");
+  }
+  await expect(radio("Perdida")).toBeEnabled();
+  await expect(etapas.getByTitle("Venda: falta gerar a cotação")).toBeVisible();
+  await expect(page.getByText("Próximo passo: Gere a cotação.")).toBeVisible();
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/etapas-lead.png` });
+
+  await page.goto(`${negociacao}/cotar`);
+  await page.getByRole("button", { name: "Gerar cotação" }).click();
+  await expect(page.getByText("Cotação gerada.")).toBeVisible();
+  await page.goto(negociacao);
+  await expect(radio("Novo lead")).toBeDisabled();
+  await expect(radio("Cotação")).toBeChecked();
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/etapas-cotacao.png` });
+  for (const width of FOTOS ? [390, 320] : []) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.screenshot({ path: `${FOTOS}/etapas-${width}.png` });
+  }
+  if (FOTOS) await page.setViewportSize({ width: 1280, height: 720 });
+
   preso = await segurar(page, (metodo) => metodo === "POST");
-  const etapa = page.locator(".pilula", { hasText: "Cotação" });
+  const etapa = page.locator(".pilula", { hasText: "Em negociação" });
   await etapa.click();
   await correndo(etapa);
   await expect(etapa.getByRole("radio")).toBeChecked();
   if (FOTOS) await page.screenshot({ path: `${FOTOS}/etapa.png` });
   preso.soltar();
-  // Sem cotação o servidor recusa: a marca volta para a etapa de verdade, com o motivo.
-  await expect(page.getByText("Gere uma cotação para avançar.")).toBeVisible();
-  await expect(page.locator(".pilula", { hasText: "Novo lead" }).getByRole("radio")).toBeChecked();
+  await expect(page.getByText("Próximo passo: Se o cliente aceitou")).toBeVisible();
+  await page.reload();
+  await expect(radio("Em negociação")).toBeChecked();
+  if (FOTOS) await page.screenshot({ path: `${FOTOS}/etapas-negociando.png` });
 });
 
 test("sair mostra a espera", async ({ page }) => {

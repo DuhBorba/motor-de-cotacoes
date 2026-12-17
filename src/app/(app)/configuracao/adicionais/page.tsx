@@ -38,7 +38,7 @@ export default async function Pagina() {
                     {diferente && <span className="block text-[13px] text-atencao">outro preço em algum plano</span>}
                   </td>
                   <td className="numero">
-                    <EditarAdicional adicional={{ id: a.id, nome: a.nome, preco_centavos: a.preco_centavos, conflitos: rivais }} opcoes={opcoes} />
+                    <EditarAdicional planos={planos} adicional={{ id: a.id, nome: a.nome, preco_centavos: a.preco_centavos, conflitos: rivais }} opcoes={opcoes} />
                   </td>
                 </tr>
               );

@@ -6,7 +6,7 @@ import { ESTADOS } from "@/lib/formatos";
 import { salvarRegional } from "../acoes";
 import { AbrirJanela, Apagar, Rodape, useSalvar } from "../partes";
 
-type Regional = { id: string; nome: string; ufs: string[] };
+type Regional = { id: string; nome: string; ufs: string[]; tabelas: number };
 
 export function EditarRegional({ regional, donos }: { regional?: Regional; donos: Record<string, string> }) {
   return (
@@ -66,7 +66,8 @@ function Formulario({ regional, donos, fechar }: {
         erro={erro} salvando={salvando} aoCancelar={fechar}
         apagavel={regional && (
           <Apagar tabela="regionais" id={regional.id} aoApagar={fechar}
-            aviso="Os estados ficam sem regional e as bases deixam de atendê-la. As cotações antigas continuam." />
+            aviso="Os estados ficam sem regional e as bases deixam de atendê-la. As cotações antigas continuam."
+            emUso={regional.tabelas > 0 && `Tem ${regional.tabelas} ${regional.tabelas === 1 ? "tabela" : "tabelas"} de preços. Apague em Tabelas antes.`} />
         )}
       />
     </form>

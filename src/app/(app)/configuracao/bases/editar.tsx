@@ -8,18 +8,18 @@ import { AbrirJanela, Apagar, Marcar, Rodape, useSalvar } from "../partes";
 type Opcao = { id: string; nome: string };
 type Base = { id: string; nome: string; publico: "interno" | "externo"; regionais: string[] };
 
-export function EditarBase({ base, regionais }: { base?: Base; regionais: Opcao[] }) {
+export function EditarBase({ base, pessoas = 0, regionais }: { base?: Base; pessoas?: number; regionais: Opcao[] }) {
   return (
     <AbrirJanela
       titulo={base ? base.nome : "Nova base"} botao={base ? "Editar" : "Nova base"}
       rotulo={base && `Editar ${base.nome}`} classe={base ? undefined : "botao"}
     >
-      {(fechar) => <Formulario base={base} regionais={regionais} fechar={fechar} />}
+      {(fechar) => <Formulario base={base} pessoas={pessoas} regionais={regionais} fechar={fechar} />}
     </AbrirJanela>
   );
 }
 
-function Formulario({ base, regionais, fechar }: { base?: Base; regionais: Opcao[]; fechar: () => void }) {
+function Formulario({ base, pessoas, regionais, fechar }: { base?: Base; pessoas: number; regionais: Opcao[]; fechar: () => void }) {
   const [nome, setNome] = useState(base?.nome ?? "");
   const [publico, setPublico] = useState<Base["publico"]>(base?.publico ?? "externo");
   const [atende, setAtende] = useState(base?.regionais ?? regionais.map((r) => r.id));
@@ -47,7 +47,12 @@ function Formulario({ base, regionais, fechar }: { base?: Base; regionais: Opcao
       />
       <Rodape
         erro={erro} salvando={salvando} aoCancelar={fechar}
-        apagavel={base && <Apagar tabela="bases" id={base.id} aoApagar={fechar} aviso="Só dá para apagar base sem nenhuma pessoa." />}
+        apagavel={base && (
+          <Apagar
+            tabela="bases" id={base.id} aoApagar={fechar} aviso="A base some da lista. As cotações antigas continuam."
+            emUso={pessoas > 0 && `Tem ${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"} nessa base. Mude a base delas em Usuários antes de apagar.`}
+          />
+        )}
       />
     </form>
   );
