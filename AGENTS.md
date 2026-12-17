@@ -102,6 +102,11 @@ Next.js 16 (App Router), TypeScript, Tailwind 4 e Supabase. Como rodar e testar 
 - **Todo botão que espera o servidor mostra a faixa correndo.** Envio usa `BotaoEnviar`, link com cara
   de botão usa `LinkBotao`, e o resto leva `<Correndo ativa />` (`interativos.tsx`). Tela nova em
   `app/(app)` entra em `src/lib/enderecos.ts`, senão o visitante vê 404 em vez do login.
+- **A tela mostra a trava antes do clique.** O que não dá para fazer nasce apagado, com cadeado e o
+  motivo. As etapas usam `travaDaEtapa()` e `proximoPasso()` (`src/lib/etapas.ts`), a mesma regra de
+  `mover_negociacao`, que é quem barra. Mudou uma, mude a outra. `Apagar` recebe `emUso`.
+- **Um botão cheio por vez, e é o do próximo passo.** A frase que manda fazer algo fica ao lado do botão
+  que faz. O cadastro diz o que falta preencher. O `e2e/clareza.spec.ts` vigia.
 - **As imagens do manual** saem de `MANUAL=1 npx playwright test e2e/manual.spec.ts`, num
   banco recém-criado. Elas usam a FIPE de verdade, e os outros testes de tela, a de mentira.
 

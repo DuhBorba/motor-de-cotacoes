@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, CircleCheck, Info } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Impresso } from "./papel";
@@ -24,6 +24,46 @@ export function Cabecalho({
       </div>
       {children && <div className="flex flex-wrap items-center gap-3">{children}</div>}
     </header>
+  );
+}
+
+const PASSOS = ["Cliente e veículo", "Planos e preços", "Enviar a proposta"];
+
+/** Onde a pessoa está, do cadastro até a proposta. No celular, só o passo atual leva o nome. */
+export function Passos({ atual, anterior }: { atual: 1 | 2 | 3; anterior?: string }) {
+  return (
+    <ol aria-label="Passos da cotação" className="mb-5 flex flex-wrap items-center gap-y-1.5 text-[14px]">
+      {PASSOS.map((nome, i) => {
+        const n = i + 1;
+        const feito = n < atual;
+        const aqui = n === atual;
+        const texto = (
+          <>
+            <span
+              aria-hidden
+              className={`numeros grid size-6 flex-none place-items-center rounded-full border text-[13px] font-bold ${
+                aqui ? "border-tinta bg-tinta text-papel" : "border-contorno"
+              }`}
+            >
+              {feito ? <Check size={13} strokeWidth={3} /> : n}
+            </span>
+            <span className={aqui ? "font-semibold" : "max-sm:sr-only"}>{nome}</span>
+          </>
+        );
+        return (
+          <li key={nome} aria-current={aqui ? "step" : undefined} className="flex items-center">
+            {i > 0 && <ChevronRight size={17} aria-hidden className="mx-2 flex-none text-fraco" />}
+            {feito && anterior && n === atual - 1 ? (
+              <Link href={anterior} title={`Voltar e corrigir: ${nome}`} className="flex items-center gap-2 text-texto hover:underline">
+                {texto}
+              </Link>
+            ) : (
+              <span className={`flex items-center gap-2 ${n > atual ? "opacity-45" : ""}`}>{texto}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

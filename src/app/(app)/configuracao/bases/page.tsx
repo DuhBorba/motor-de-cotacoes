@@ -23,6 +23,7 @@ export default async function Pagina() {
           <tbody>
             {bases.data.map((b) => {
               const atende = b.base_regionais.map((r) => r.regional_id);
+              const pessoas = b.perfis[0]?.count ?? 0;
               return (
                 <tr key={b.id}>
                   <td className="inteira font-medium">{b.nome}</td>
@@ -30,9 +31,9 @@ export default async function Pagina() {
                   <td data-rotulo="Regionais">
                     {atende.length === regionais.data.length ? "Todas" : atende.map((r) => nomes[r]).sort().join(", ") || "Nenhuma"}
                   </td>
-                  <td data-rotulo="Pessoas" className="numero">{b.perfis[0]?.count ?? 0}</td>
+                  <td data-rotulo="Pessoas" className="numero">{pessoas}</td>
                   <td className="numero">
-                    <EditarBase base={{ id: b.id, nome: b.nome, publico: b.publico === "interno" ? "interno" : "externo", regionais: atende }} regionais={regionais.data} />
+                    <EditarBase base={{ id: b.id, nome: b.nome, publico: b.publico === "interno" ? "interno" : "externo", regionais: atende }} pessoas={pessoas} regionais={regionais.data} />
                   </td>
                 </tr>
               );

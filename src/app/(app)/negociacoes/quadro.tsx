@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
 import { Dinheiro, Impresso } from "@/componentes/papel";
+import { travaDaEtapa } from "@/lib/etapas";
 import { ETAPAS, NOME_ETAPA, haQuanto, nomeDoVeiculo, numeroCotacao, type Etapa } from "@/lib/formatos";
 import { moverNegociacao } from "./acoes";
 
@@ -17,6 +18,7 @@ export type Cartao = {
     numero: number; status: string; valida_ate: string; mensalidade_centavos: number | null;
     proposta_visitas: { total: number } | null;
   }[];
+  com_plano: { valida_ate: string }[];
 };
 type Coluna = { etapa: Etapa; total: number; cartoes: Cartao[] };
 
@@ -43,6 +45,15 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
     },
   );
 
+  /** Por que essa ficha não entra na coluna. Null se entra. */
+  const trava = (n: Cartao, de: Etapa, para: Etapa) =>
+    travaDaEtapa(para, de, {
+      temVeiculo: n.marca !== null, temCotacao: n.cotacoes.length > 0,
+      validade: n.com_plano[0]?.valida_ate ?? null,
+    }, hoje);
+  const naMao = colunas.flatMap((c) => c.cartoes.map((n) => ({ n, de: c.etapa })))
+    .find(({ n }) => n.id === arrastando);
+
   const pedirMudanca = (id: string, para: Etapa) => {
     const origem = colunas.find((c) => c.cartoes.some((x) => x.id === id));
     const cartao = origem?.cartoes.find((x) => x.id === id);
@@ -66,11 +77,13 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
         <div className="sticky top-3 z-20 mb-4 max-lg:top-[68px]"><Aviso tipo="perigo">{erro}</Aviso></div>
       )}
       <div className="-mx-4 flex snap-x snap-mandatory scroll-px-2 overflow-x-auto px-2 pb-4 sm:-mx-6 sm:scroll-px-4 sm:px-4 lg:-mx-2 lg:snap-none lg:px-0">
-        {vistas.map((c) => (
+        {vistas.map((c, i) => {
+          const recusa = naMao && trava(naMao.n, naMao.de, c.etapa);
+          return (
           <section
             key={c.etapa} aria-label={NOME_ETAPA[c.etapa]}
             onDragOver={(e) => {
-              if (!arrastando) return;
+              if (!arrastando || recusa) return;
               e.preventDefault();
               setAlvo(c.etapa);
             }}
@@ -81,13 +94,21 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
               setAlvo(null);
               setArrastando(null);
             }}
-            className={`flex w-[80vw] max-w-[300px] flex-none snap-start flex-col rounded-campo px-2 pb-2 lg:w-auto lg:min-w-[176px] lg:max-w-none lg:flex-1 ${
+            className={`relative flex w-[80vw] max-w-[300px] flex-none snap-start flex-col rounded-campo px-2 pb-2 lg:w-auto lg:min-w-[176px] lg:max-w-none lg:flex-1 ${
               alvo === c.etapa ? "bg-fundo outline-2 -outline-offset-2 outline-dashed outline-tinta" : ""
-            }`}
+            } ${recusa ? "*:opacity-35" : ""}`}
           >
+            {recusa && (
+              <p className="absolute inset-x-3 top-14 z-2 flex items-center gap-2 rounded-campo border border-contorno bg-papel px-3 py-2.5 text-[14px] font-medium opacity-100!">
+                <Lock size={15} aria-hidden className="flex-none" /> {recusa[0].toUpperCase() + recusa.slice(1)}
+              </p>
+            )}
             <h2 className="flex items-baseline justify-between px-1 pb-3 pt-1 text-[16px]">
               {NOME_ETAPA[c.etapa]}
               <span className="numeros text-[14px] font-normal text-texto">{c.total}</span>
+              {i < ETAPAS.indexOf("venda") && (
+                <ChevronRight size={18} aria-hidden className="absolute -right-[9px] top-1.5 text-fraco" />
+              )}
             </h2>
             {/* O varal: emenda de uma coluna na outra, e as fichas ficam presas nele. */}
             <div className="-mx-2 border-t-2 border-linha-forte" />
@@ -115,9 +136,14 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
                         className="absolute inset-0 w-full cursor-pointer opacity-0"
                       >
                         <option value="" disabled>Mover para</option>
-                        {ETAPAS.filter((e) => e !== c.etapa).map((e) => (
-                          <option key={e} value={e}>{NOME_ETAPA[e]}</option>
-                        ))}
+                        {ETAPAS.filter((e) => e !== c.etapa).map((e) => {
+                          const motivo = trava(n, c.etapa, e);
+                          return (
+                            <option key={e} value={e} disabled={motivo !== null}>
+                              {NOME_ETAPA[e]}{motivo && ` (${motivo})`}
+                            </option>
+                          );
+                        })}
                       </select>
                     </label>
                   </Ficha>
@@ -133,7 +159,8 @@ export function Quadro({ colunas, hoje, mostraVendas }: {
               </p>
             )}
           </section>
-        ))}
+          );
+        })}
       </div>
       <JanelaDeEtapa pedido={pedido} aoFechar={() => setPedido(null)} />
     </>
@@ -144,7 +171,7 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
   n: Cartao; etapa: Etapa; hoje: string; mostraVendas: boolean; children: ReactNode;
 }) {
   const cot = n.cotacoes[0];
-  const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "S/N") ?? [];
+  const [, zeros, numero] = /^(0*)(.*)$/.exec(cot ? numeroCotacao(cot.numero) : "") ?? [];
   const [carimbo, tipo] = situacao(n, etapa, hoje);
   const valor = etapa === "venda" ? n.venda_mensalidade_centavos : cot?.mensalidade_centavos;
   return (
@@ -154,12 +181,14 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
       }`}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="miudo">Cotação</span>
+        <span className="miudo">{cot ? "Cotação" : "Cliente"}</span>
         {children}
       </div>
-      <p className="numeros text-[32px] font-bold leading-[0.9]">
-        <span className="font-normal text-contorno">{zeros}</span>{numero}
-      </p>
+      {cot && (
+        <p className="numeros text-[32px] font-bold leading-[0.9]">
+          <span className="font-normal text-contorno">{zeros}</span>{numero}
+        </p>
+      )}
       <span className={`etiqueta etiqueta--${tipo} max-w-full justify-self-start whitespace-normal!`}>
         <span className="line-clamp-2 break-words">{carimbo}</span>
       </span>
@@ -185,7 +214,7 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
             {etapa === "venda" && <span className="text-[13px] text-texto"> por mês</span>}
           </span>
         ) : (
-          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : "Sem valor"}</span>
+          <span className="text-[13px] text-texto">{cot?.status === "ok" ? "Plano a escolher" : cot || etapa === "perdida" ? "Sem valor" : n.marca ? "Falta cotar" : "Falta o veículo"}</span>
         )}
         <span className="text-[13px] text-texto"><Impresso>{haQuanto(n.etapa_desde, hoje)}</Impresso></span>
       </p>

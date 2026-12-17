@@ -7,18 +7,18 @@ import { AbrirJanela, Apagar, Rodape, useSalvar } from "../partes";
 
 type Servico = { id: string; nome: string; tipo: "assistencia" | "beneficio"; descricao: string };
 
-export function EditarServico({ servico }: { servico?: Servico }) {
+export function EditarServico({ servico, planos = 0 }: { servico?: Servico; planos?: number }) {
   return (
     <AbrirJanela
       titulo={servico ? "Editar serviço" : "Novo serviço"} botao={servico ? "Editar" : "Novo serviço"}
       rotulo={servico && `Editar ${servico.nome}`} classe={servico ? undefined : "botao"}
     >
-      {(fechar) => <Formulario servico={servico} fechar={fechar} />}
+      {(fechar) => <Formulario servico={servico} planos={planos} fechar={fechar} />}
     </AbrirJanela>
   );
 }
 
-function Formulario({ servico, fechar }: { servico?: Servico; fechar: () => void }) {
+function Formulario({ servico, planos, fechar }: { servico?: Servico; planos: number; fechar: () => void }) {
   const [s, setS] = useState<Omit<Servico, "id">>(
     servico ?? { nome: "", tipo: "beneficio", descricao: "" },
   );
@@ -45,7 +45,12 @@ function Formulario({ servico, fechar }: { servico?: Servico; fechar: () => void
       </Campo>
       <Rodape
         erro={erro} salvando={salvando} aoCancelar={fechar}
-        apagavel={servico && <Apagar tabela="servicos" id={servico.id} aoApagar={fechar} aviso="Só dá para apagar serviço que não está em nenhum plano." />}
+        apagavel={servico && (
+          <Apagar
+            tabela="servicos" id={servico.id} aoApagar={fechar} aviso="O serviço some da lista. As cotações antigas continuam."
+            emUso={planos > 0 && `Está em ${planos} ${planos === 1 ? "plano" : "planos"}. Tire do plano antes de apagar.`}
+          />
+        )}
       />
     </form>
   );

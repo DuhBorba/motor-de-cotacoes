@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Cabecalho } from "@/componentes/basicos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -37,8 +38,9 @@ export default async function Pagina() {
                 <span className="etiqueta">{TIPO[p.tipo_veiculo]}</span>
               </span>
               <span className="text-texto">{p.descricao}</span>
-              <span className="text-[13px] text-fraco">
+              <span className="flex items-center justify-between gap-3 text-[13px] text-fraco">
                 Atende {p.plano_regionais.length} de {regionais.data.length} regionais
+                <ChevronRight size={18} aria-hidden className="flex-none" />
               </span>
               {(p.faixa_mensalidades[0]?.count ?? 0) === 0 && (
                 <span className="text-[13px] font-medium text-perigo">

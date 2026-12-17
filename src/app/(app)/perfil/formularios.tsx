@@ -10,6 +10,7 @@ export function MeusDados({ nome, whatsapp }: { nome: string; whatsapp: string }
   const [resposta, acao, enviando] = useActionState(salvarPerfil, null);
   const [n, setN] = useState(nome);
   const [w, setW] = useState(whatsapp);
+  const igual = n.trim() === nome && w === whatsapp;
   return (
     <form action={acao} className="cartao grid gap-4">
       <h2>Como o cliente fala com você</h2>
@@ -25,15 +26,24 @@ export function MeusDados({ nome, whatsapp }: { nome: string; whatsapp: string }
         />
       </Campo>
       {resposta && (resposta.ok ? <Aviso tipo="certo">Dados salvos.</Aviso> : <Aviso tipo="perigo">{resposta.erro}</Aviso>)}
-      <BotaoEnviar enviando={enviando} className="justify-self-end">Salvar</BotaoEnviar>
+      <BotaoEnviar
+        enviando={enviando} disabled={igual} title={igual ? "Nada mudou ainda" : undefined}
+        className="justify-self-end"
+      >
+        Salvar
+      </BotaoEnviar>
     </form>
   );
 }
 
 export function MinhaSenha() {
   const [resposta, acao, enviando] = useActionState(trocarSenha, null);
+  const [pronto, setPronto] = useState(false);
   return (
-    <form action={acao} className="cartao grid gap-4">
+    <form
+      action={acao} className="cartao grid gap-4"
+      onInput={(e) => setPronto(e.currentTarget.checkValidity())} onReset={() => setPronto(false)}
+    >
       <h2>Trocar a senha</h2>
       <Campo id="atual" rotulo="Senha atual">
         <input id="atual" name="atual" type="password" autoComplete="current-password" className="entrada" required />
@@ -42,7 +52,12 @@ export function MinhaSenha() {
         <input id="nova" name="nova" type="password" autoComplete="new-password" className="entrada" required minLength={10} maxLength={72} />
       </Campo>
       {resposta && (resposta.ok ? <Aviso tipo="certo">Senha trocada.</Aviso> : <Aviso tipo="perigo">{resposta.erro}</Aviso>)}
-      <BotaoEnviar enviando={enviando} className="justify-self-end">Trocar a senha</BotaoEnviar>
+      <BotaoEnviar
+        enviando={enviando} disabled={!pronto} title={pronto ? undefined : "Preencha as duas senhas"}
+        className="justify-self-end"
+      >
+        Trocar a senha
+      </BotaoEnviar>
     </form>
   );
 }

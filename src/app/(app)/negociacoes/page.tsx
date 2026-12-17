@@ -24,13 +24,18 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
       .from("negociacoes")
       .select(
         "id, origem, cliente_nome, marca, modelo, etapa_desde, motivo_perda, venda_mensalidade_centavos, " +
-          "perfis(nome), cotacoes!cotacoes_negociacao_id_fkey(numero, status, valida_ate, mensalidade_centavos, proposta_visitas(total))",
+          "perfis(nome), cotacoes!cotacoes_negociacao_id_fkey(numero, status, valida_ate, mensalidade_centavos, proposta_visitas(total)), " +
+          // A proposta com plano que vence por último: diz até que etapa a ficha pode ir.
+          "com_plano:cotacoes!cotacoes_negociacao_id_fkey(valida_ate)",
         { count: "exact" },
       )
       .eq("etapa", etapa)
       .order("atualizada_em", { ascending: false })
       .order("numero", { referencedTable: "cotacoes", ascending: false })
       .limit(1, { referencedTable: "cotacoes" })
+      .eq("com_plano.status", "ok")
+      .order("valida_ate", { referencedTable: "com_plano", ascending: false })
+      .limit(1, { referencedTable: "com_plano" })
       .limit(POR_COLUNA);
     return (filtro ? consulta.eq("vendedor_id", filtro) : consulta).returns<Cartao[]>();
   };
@@ -46,7 +51,7 @@ export default async function Funil({ searchParams }: PageProps<"/negociacoes">)
 
   return (
     <>
-      <Cabecalho titulo="Funil" sub="Mude a etapa pelo botão Mover. No computador, também dá para arrastar a ficha.">
+      <Cabecalho titulo="Funil" sub="Clique na ficha para abrir. Mude de etapa pelo botão Mover ou arrastando.">
         {pessoa.papel === "admin" && <FiltroDeVendas equipe={equipe} atual={filtro ?? ""} />}
         <LinkBotao href="/negociacoes/nova">Nova negociação</LinkBotao>
       </Cabecalho>

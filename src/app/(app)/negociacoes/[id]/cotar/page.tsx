@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { Cabecalho } from "@/componentes/basicos";
+import { Cabecalho, Passos } from "@/componentes/basicos";
 import { Impresso } from "@/componentes/papel";
 import { ESTADOS, anoModelo, hojeEmBrasilia, reais } from "@/lib/formatos";
 import { bancoDaSessao } from "@/servidor/banco";
@@ -36,6 +36,7 @@ export default async function Pagina({ params }: PageProps<"/negociacoes/[id]/co
           n.uf ? `circula em ${ESTADOS[n.uf]}` : "sem estado de circulação",
         ].join(", ")}</Impresso></>}
       />
+      <Passos atual={2} anterior={`/negociacoes/${n.id}/editar`} />
       <Cotador
         negociacao={n.id}
         editar={`/negociacoes/${n.id}/editar`}

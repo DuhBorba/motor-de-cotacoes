@@ -26,7 +26,7 @@ export function NovoPlano({ regionais }: { regionais: Opcao[] }) {
   );
 }
 
-export function DadosDoPlano({ plano, regionais }: { plano?: Plano; regionais: Opcao[] }) {
+export function DadosDoPlano({ plano, temPreco, regionais }: { plano?: Plano; temPreco?: boolean; regionais: Opcao[] }) {
   const roteador = useRouter();
   const [p, setP] = useState<Omit<Plano, "id">>(
     plano ?? {
@@ -90,7 +90,8 @@ export function DadosDoPlano({ plano, regionais }: { plano?: Plano; regionais: O
           <div className="mr-auto">
             <Apagar
               tabela="planos" id={plano.id} aoApagar={() => roteador.push("/configuracao/planos")}
-              aviso="Só dá para apagar plano sem mensalidade em nenhuma tabela."
+              aviso="O plano some da lista. As cotações antigas continuam."
+              emUso={temPreco && "Tem mensalidade em alguma tabela. Apague os preços dele em Tabelas antes."}
             />
           </div>
         )}

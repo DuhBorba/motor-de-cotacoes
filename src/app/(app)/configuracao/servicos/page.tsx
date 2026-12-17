@@ -33,7 +33,7 @@ export default async function Pagina() {
                         {planos === 0 ? "Em nenhum plano." : planos === 1 ? "Em 1 plano." : `Em ${planos} planos.`}
                       </p>
                     </div>
-                    <EditarServico servico={{ id: s.id, nome: s.nome, tipo: s.tipo === "assistencia" ? "assistencia" : "beneficio", descricao: s.descricao ?? "" }} />
+                    <EditarServico planos={planos} servico={{ id: s.id, nome: s.nome, tipo: s.tipo === "assistencia" ? "assistencia" : "beneficio", descricao: s.descricao ?? "" }} />
                   </li>
                 );
               })}

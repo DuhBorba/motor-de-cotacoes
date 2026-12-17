@@ -33,7 +33,7 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
     .from("cotacoes")
     .select(
       "id, numero, criada_em, valida_ate, status, motivo, plano_escolhido, mensalidade_centavos, " +
-        "negociacoes!cotacoes_negociacao_id_fkey!inner(id, cliente_nome, marca, modelo), " +
+        "negociacoes!cotacoes_negociacao_id_fkey!inner(id, cliente_nome, marca, modelo, venda_cotacao_id, venda_mensalidade_centavos), " +
         "perfis(nome), proposta_visitas(total)",
       { count: "exact" },
     )
@@ -64,7 +64,7 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
 
   return (
     <>
-      <Cabecalho titulo="Histórico e propostas" sub="Toda cotação gerada fica aqui do jeito que saiu." />
+      <Cabecalho titulo="Histórico e propostas" sub="Todas as cotações já geradas. Clique em Abrir para ver ou mandar a proposta de novo." />
       <section className="cartao">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <form className="relative grow basis-64" role="search">
@@ -101,6 +101,7 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
                 <th>Número</th><th>Cliente e veículo</th>
                 {pessoa.papel === "admin" && <th>Vendas</th>}
                 <th>Gerada em</th><th className="numero">Mensalidade</th><th>Situação</th>
+                <th><span className="sr-only">Abrir</span></th>
               </tr>
             </thead>
             <tbody>
@@ -116,9 +117,14 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
                   {pessoa.papel === "admin" && <td data-rotulo="Vendas">{c.perfis?.nome}</td>}
                   <td data-rotulo="Gerada em"><Impresso>{dataHoraBr(c.criada_em)}</Impresso></td>
                   <td data-rotulo="Mensalidade" className="numero">
-                    {c.status !== "ok" ? "Sem plano" : c.mensalidade_centavos !== null ? <Dinheiro centavos={c.mensalidade_centavos} className="font-bold" /> : "A escolher"}
+                    {c.status !== "ok" ? "Sem plano" : valor(c) !== null ? <Dinheiro centavos={valor(c)!} className="font-bold" /> : <span className="whitespace-normal">Plano a escolher</span>}
                   </td>
                   <td data-rotulo="Situação"><Situacao c={c} hoje={hoje} /></td>
+                  <td className="numero inteira">
+                    <LinkBotao href={`/cotacoes/${c.id}`} className="botao--claro botao--baixo">
+                      Abrir<span className="sr-only"> a cotação {numeroCotacao(c.numero)}</span>
+                    </LinkBotao>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -146,12 +152,19 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
 type Linha = {
   id: string; numero: number; criada_em: string; valida_ate: string; status: string;
   motivo: string | null; plano_escolhido: string | null; mensalidade_centavos: number | null;
-  negociacoes: { id: string; cliente_nome: string; marca: string; modelo: string };
+  negociacoes: {
+    id: string; cliente_nome: string; marca: string; modelo: string;
+    venda_cotacao_id: string | null; venda_mensalidade_centavos: number | null;
+  };
   perfis: { nome: string } | null;
   proposta_visitas: { total: number } | null;
 };
 
+const vendida = (c: Linha) => c.negociacoes.venda_cotacao_id === c.id;
+const valor = (c: Linha) => (vendida(c) ? c.negociacoes.venda_mensalidade_centavos : c.mensalidade_centavos);
+
 function Situacao({ c, hoje }: { c: Linha; hoje: string }) {
+  if (vendida(c)) return <span className="etiqueta etiqueta--certo">Vendida</span>;
   if (c.status !== "ok") return <span className="etiqueta etiqueta--perigo">{NOME_MOTIVO[c.motivo ?? ""] ?? "Fora da tabela"}</span>;
   if (c.valida_ate < hoje) return <span className="etiqueta">Venceu em {dataBr(c.valida_ate)}</span>;
   if (c.valida_ate === hoje) return <span className="etiqueta etiqueta--atencao">Vence hoje</span>;

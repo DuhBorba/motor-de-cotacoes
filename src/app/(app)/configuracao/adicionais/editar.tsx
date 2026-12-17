@@ -9,18 +9,18 @@ import { AbrirJanela, Apagar, Marcar, Rodape, useSalvar } from "../partes";
 type Adicional = { id: string; nome: string; preco_centavos: number; conflitos: string[] };
 type Opcao = { id: string; nome: string };
 
-export function EditarAdicional({ adicional, opcoes }: { adicional?: Adicional; opcoes: Opcao[] }) {
+export function EditarAdicional({ adicional, planos = [], opcoes }: { adicional?: Adicional; planos?: string[]; opcoes: Opcao[] }) {
   return (
     <AbrirJanela
       titulo={adicional ? "Editar adicional" : "Novo adicional"} botao={adicional ? "Editar" : "Novo adicional"}
       rotulo={adicional && `Editar ${adicional.nome}`} classe={adicional ? undefined : "botao"}
     >
-      {(fechar) => <Formulario adicional={adicional} opcoes={opcoes} fechar={fechar} />}
+      {(fechar) => <Formulario adicional={adicional} planos={planos} opcoes={opcoes} fechar={fechar} />}
     </AbrirJanela>
   );
 }
 
-function Formulario({ adicional, opcoes, fechar }: { adicional?: Adicional; opcoes: Opcao[]; fechar: () => void }) {
+function Formulario({ adicional, planos, opcoes, fechar }: { adicional?: Adicional; planos: string[]; opcoes: Opcao[]; fechar: () => void }) {
   const [nome, setNome] = useState(adicional?.nome ?? "");
   const [preco, setPreco] = useState<number | null>(adicional?.preco_centavos ?? null);
   const [conflitos, setConflitos] = useState(adicional?.conflitos ?? []);
@@ -62,7 +62,12 @@ function Formulario({ adicional, opcoes, fechar }: { adicional?: Adicional; opco
       />
       <Rodape
         erro={erro} salvando={salvando} aoCancelar={fechar}
-        apagavel={adicional && <Apagar tabela="adicionais" id={adicional.id} aoApagar={fechar} aviso="Só dá para apagar adicional que nenhum plano oferece." />}
+        apagavel={adicional && (
+          <Apagar
+            tabela="adicionais" id={adicional.id} aoApagar={fechar} aviso="O adicional some da lista. As cotações antigas continuam."
+            emUso={planos.length > 0 && `Oferecido em ${planos.join(", ")}. Tire do plano antes de apagar.`}
+          />
+        )}
       />
     </form>
   );

@@ -193,7 +193,7 @@ function Editor({
             Copiar também para {outras.map((o) => o.nome).join(", ")}
           </label>
         )}
-        <BotaoEnviar enviando={salvando} disabled={!mudou && !todas}>Salvar composição</BotaoEnviar>
+        <BotaoEnviar enviando={salvando} disabled={!mudou && !todas} title={!mudou && !todas ? "Nada mudou ainda" : undefined}>Salvar composição</BotaoEnviar>
       </div>
     </form>
   );

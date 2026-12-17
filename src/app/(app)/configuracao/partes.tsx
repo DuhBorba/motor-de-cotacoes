@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { BotaoEnviar, Janela } from "@/componentes/interativos";
@@ -63,15 +64,27 @@ export function Rodape({ erro, salvando, aoCancelar, apagavel, botao = "Salvar" 
   );
 }
 
-/** Apagar pede confirmação no próprio lugar e diz o que acontece. */
-export function Apagar({ tabela, id, aviso, aoApagar }: {
+/** Apagar pede confirmação no próprio lugar e diz o que acontece. Em uso, já nasce travado. */
+export function Apagar({ tabela, id, aviso, emUso, aoApagar }: {
   tabela: Parameters<typeof apagar>[0]["tabela"];
   id: string;
   aviso: string;
+  /** Por que não dá para apagar agora. Quem barra de verdade é o banco. */
+  emUso?: string | false;
   aoApagar: () => void;
 }) {
   const [pergunta, setPergunta] = useState(false);
   const { erro, salvando, enviar } = useSalvar(aoApagar);
+  if (emUso) {
+    return (
+      <div className="grid max-w-[300px] justify-items-start gap-1.5">
+        <button type="button" className="botao botao--perigo" disabled>
+          <Lock size={15} aria-hidden /> Apagar
+        </button>
+        <p className="dica">{emUso}</p>
+      </div>
+    );
+  }
   if (!pergunta) {
     return (
       <button type="button" className="botao botao--perigo" onClick={() => setPergunta(true)}>Apagar</button>
