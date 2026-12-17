@@ -1,6 +1,6 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./apoio";
+import { entrar, noBanco } from "./apoio";
 
 /** O cliente cota sozinho na página pública e cai na lista do vendedor. */
 const unico = (nome: string) => `${nome} ${Date.now().toString(36)}`;
@@ -229,4 +229,44 @@ test("pedido adulterado não muda o preço, robô não entra e repetição tem t
     (await p.context().request.post(pedido.url, { headers: cabecalhos, data: pedido.corpo })).text();
   for (let i = 2; i <= 10; i++) expect(await repetir(), `envio ${i}`).toContain(token);
   expect(await repetir()).toContain("muitos pedidos seguidos");
+});
+
+test("com o teto diário da FIPE gasto, nem a cotação direta busca veículo novo", async ({ page }) => {
+  const p = await comoCliente(page);
+  await p.goto("/cote");
+  await identificar(p, unico("Cliente do Teto"));
+  await escolherVeiculo(p, CRETA);
+  const pedido = p.waitForRequest((r) => r.method() === "POST" && Boolean(r.headers()["next-action"]));
+  await p.getByRole("button", { name: "Ver os meus preços" }).click();
+  const feito = await pedido;
+  await expect(p.getByRole("region", { name: "Plano Principal" })).toBeVisible();
+
+  // O mesmo envio, com outro veículo, sem passar pela tela.
+  const cabecalhos = Object.fromEntries(
+    Object.entries(await feito.allHeaders()).filter(([nome]) => !nome.startsWith(":") && nome !== "content-length"),
+  );
+  const pedir = async (veiculo: object) => {
+    const [enviado] = JSON.parse(feito.postData()!);
+    const data = JSON.stringify([
+      { ...enviado, id: randomUUID(), chave: randomUUID(), veiculo: { ...enviado.veiculo, ...veiculo } },
+    ]);
+    return (await p.context().request.post(feito.url(), { headers: cabecalhos, data })).text();
+  };
+  await noBanco("delete from public.limites_de_uso where chave like 'fipe-busca:carro/7/%'");
+  await noBanco(
+    `insert into public.limites_de_uso (chave, janela_inicio, total) values ('fipe-site-no-dia', now(), 300)
+     on conflict (chave) do update set janela_inicio = now(), total = 300`,
+  );
+  try {
+    const x2 = { marca: "7", modelo: "9001", ano: "2021-5" };
+    expect(await pedir(x2)).toContain("semFipe");
+    expect(await pedir(x2), "insistir não pode abrir a porta").toContain("semFipe");
+    const lista = () => p.context().request.get(`/api/site/fipe?${new URLSearchParams({ tipo: "carro", ...x2 })}`);
+    expect((await lista()).status()).toBe(503);
+    expect((await lista()).status()).toBe(503);
+    // O veículo que alguém já buscou hoje sai da cópia e continua com preço.
+    expect(await pedir({})).toMatch(/"token":"[0-9a-f-]{36}"/);
+  } finally {
+    await noBanco("delete from public.limites_de_uso where chave = 'fipe-site-no-dia'");
+  }
 });

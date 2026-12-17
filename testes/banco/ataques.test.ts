@@ -644,6 +644,20 @@ describe("limite de uso", () => {
     expect(respostas).toEqual([true, true, false]);
     expect((await ana.banco.rpc("consumir_limite", p)).error?.code).toBe("42501");
   });
+
+  it("o endereço de quem visitou some depois de dois dias, e o de hoje continua contando", async () => {
+    const hoje = `teste:${randomUUID()}`;
+    const antigas = Array.from({ length: 7 }, () => `teste:${randomUUID()}`);
+    const contar = (p_chave: string) =>
+      servico.rpc("consumir_limite", { p_chave, p_maximo: 1, p_janela_segundos: 86_400 });
+    await contar(hoje);
+    // Mais velhas que qualquer outra linha do banco: são as primeiras da fila.
+    await servico.from("limites_de_uso").insert(antigas.map((chave) => ({ chave, janela_inicio: "2020-01-01T00:00:00Z" })));
+    for (let i = 0; i < 2; i++) await contar(`teste:${randomUUID()}`);
+    const { data } = await servico.from("limites_de_uso").select("chave").in("chave", antigas);
+    expect(data).toEqual([]);
+    expect((await contar(hoje)).data).toBe(false);
+  });
 });
 
 it("senha errada não entra", async () => {

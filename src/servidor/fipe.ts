@@ -51,11 +51,12 @@ export const VeiculoNaFipe = z.object({
   marca: Codigo, modelo: Codigo, ano: z.string().regex(/^\d{1,5}-\d{1,2}$/),
 });
 const Consulta = VeiculoNaFipe.partial().extend({ tipo: z.enum(["carro", "moto", "caminhao"]) });
+export type ConsultaNaFipe = z.infer<typeof Consulta>;
 export const lerConsulta = (filtros: URLSearchParams) =>
   Consulta.safeParse(Object.fromEntries(filtros));
 
 /** marcas -> modelos -> anos -> preço, conforme o que vier preenchido. */
-export async function consultarFipe({ tipo, marca, modelo, ano }: z.infer<typeof Consulta>) {
+export async function consultarFipe({ tipo, marca, modelo, ano }: ConsultaNaFipe) {
   if (marca && modelo && ano) return { preco: await precoDaFipe(tipo, marca, modelo, ano) };
   if (marca && modelo) return { opcoes: await anosDaFipe(tipo, marca, modelo) };
   return { opcoes: marca ? await modelosDaFipe(tipo, marca) : await marcasDaFipe(tipo) };

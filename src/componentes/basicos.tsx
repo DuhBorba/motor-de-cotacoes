@@ -13,7 +13,7 @@ export function Cabecalho({
 }) {
   return (
     <header className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div className="grow basis-80">
+      <div className="digitado grow basis-80">
         {voltar && (
           <Link href={voltar.href} className="elo mb-1 inline-block text-sm">
             {voltar.texto}

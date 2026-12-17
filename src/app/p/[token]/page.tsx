@@ -108,7 +108,7 @@ export default async function Proposta({ params }: PageProps<"/p/[token]">) {
             <div className="grid gap-6 sm:flex sm:items-end sm:justify-between">
               <div>
                 <p className="miudo">Quem atende você</p>
-                <p className="mt-1 text-[18px] font-semibold">{r.vendedor.nome}</p>
+                <p className="digitado mt-1 text-[18px] font-semibold">{r.vendedor.nome}</p>
                 {r.vendedor.whatsapp && <p className="numeros">{celular(r.vendedor.whatsapp)}</p>}
                 {duvida && (
                   <a href={duvida} target="_blank" rel="noreferrer" className="botao botao--claro nao-imprime mt-3 max-sm:w-full">

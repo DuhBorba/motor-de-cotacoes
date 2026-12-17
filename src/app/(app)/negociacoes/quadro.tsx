@@ -2,7 +2,7 @@
 
 import { ArrowRightLeft, ChevronRight, Clock, Lock } from "lucide-react";
 import Link from "next/link";
-import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { useImperativeHandle, useOptimistic, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import { Aviso } from "@/componentes/basicos";
 import { JanelaDeEtapa, type Pedido } from "@/componentes/mudar-etapa";
 import { LinkBotao } from "@/componentes/interativos";
@@ -35,7 +35,7 @@ type Coluna = { etapa: Etapa; total: number; cartoes: Cartao[]; mais: string | n
 export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
   colunas: Coluna[]; hoje: string; mostraVendas: boolean; buscando: boolean;
 }) {
-  const [pedido, setPedido] = useState<Pedido | null>(null);
+  const janela = useRef<AbrirJanela>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [alvo, setAlvo] = useState<Etapa | null>(null);
@@ -70,7 +70,7 @@ export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
     if (!cartao || origem?.etapa === para) return;
     setErro(null);
     if (para === "venda" || para === "perdida") {
-      setPedido({ id, cliente: cartao.cliente_nome, para });
+      janela.current?.({ id, cliente: cartao.cliente_nome, para });
       return;
     }
     mover(async () => {
@@ -139,7 +139,7 @@ export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
                     setArrastando(null);
                     setAlvo(null);
                   }}
-                  className={`relative pt-2 before:absolute before:left-1/2 before:top-0 before:z-1 before:h-4 before:w-3 before:-translate-x-1/2 before:rounded-[3px] before:bg-tinta lg:cursor-grab ${arrastando === n.id ? "opacity-40" : ""}`}
+                  className={`ficha-do-funil relative pt-2 before:absolute before:left-1/2 before:top-0 before:z-1 before:h-4 before:w-3 before:-translate-x-1/2 before:rounded-[3px] before:bg-tinta lg:cursor-grab ${arrastando === n.id ? "opacity-40" : ""}`}
                 >
                   <Ficha n={n} etapa={c.etapa} hoje={hoje} mostraVendas={mostraVendas}>
                     <label className="relative z-1 -my-1.5 -mr-2 inline-flex min-h-[36px] items-center gap-1 rounded-campo px-2 text-[13px] font-medium text-texto hover:bg-fundo has-focus-visible:outline-2">
@@ -147,7 +147,7 @@ export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
                       <select
                         aria-label={`Mover ${n.cliente_nome} para`} value=""
                         onChange={(e) => pedirMudanca(n.id, e.target.value as Etapa)}
-                        className="absolute inset-0 w-full cursor-pointer opacity-0"
+                        className="absolute inset-0 w-full cursor-pointer text-[16px] opacity-0"
                       >
                         <option value="" disabled>Mover para</option>
                         {ETAPAS.filter((e) => e !== c.etapa).map((e) => {
@@ -183,9 +183,18 @@ export function Quadro({ colunas, hoje, mostraVendas, buscando }: {
           );
         })}
       </div>
-      <JanelaDeEtapa pedido={pedido} aoFechar={() => setPedido(null)} />
+      <JanelaSolta ref={janela} />
     </>
   );
+}
+
+type AbrirJanela = (pedido: Pedido) => void;
+
+/** Guarda o próprio estado: abrir a janela não redesenha as centenas de fichas do quadro. */
+function JanelaSolta({ ref }: { ref: Ref<AbrirJanela> }) {
+  const [pedido, setPedido] = useState<Pedido | null>(null);
+  useImperativeHandle(ref, () => setPedido, []);
+  return <JanelaDeEtapa pedido={pedido} aoFechar={() => setPedido(null)} />;
 }
 
 function Ficha({ n, etapa, hoje, mostraVendas, children }: {
@@ -215,16 +224,16 @@ function Ficha({ n, etapa, hoje, mostraVendas, children }: {
       <span className={`etiqueta etiqueta--${tipo} max-w-full justify-self-start whitespace-normal!`}>
         <span className="line-clamp-2 break-words">{carimbo}</span>
       </span>
-      <div>
+      <div className="min-w-0">
         <Link
           href={`/negociacoes/${n.id}`} draggable={false}
-          className="font-semibold leading-snug after:absolute after:inset-0 after:content-['']"
+          className="digitado font-semibold leading-snug after:absolute after:inset-0 after:content-['']"
         >
           {n.cliente_nome}
         </Link>
         <span className="line-clamp-2 text-[13px] leading-snug text-texto">{nomeDoVeiculo(n)}</span>
         {mostraVendas && n.perfis && (
-          <span className="block text-[13px] text-texto">Com {n.perfis.nome}</span>
+          <span className="digitado block text-[13px] text-texto">Com {n.perfis.nome}</span>
         )}
         {n.origem === "site" && carimbo !== DO_SITE && (
           <span className="block text-[13px] text-texto">{DO_SITE}</span>

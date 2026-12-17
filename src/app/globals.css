@@ -131,6 +131,12 @@
     padding: 6px 10px;
     font-size: 15px;
   }
+  /* No dedo o campo baixo também vai a 16px, pelo mesmo motivo do `.entrada`. */
+  @media (pointer: coarse) {
+    .entrada--baixa {
+      font-size: 16px;
+    }
+  }
   .entrada:focus {
     outline: 0;
     border-color: var(--color-tinta);
@@ -383,6 +389,25 @@
     font-weight: 500;
     text-align: right;
     overflow-wrap: break-word;
+  }
+  /* Texto que alguém digitou: palavra sem fim quebra, em vez de empurrar a tela para o lado. */
+  .digitado {
+    overflow-wrap: anywhere;
+  }
+  .conta .digitado {
+    min-width: 0;
+  }
+  /* Na tabela a coluna encolhe até onde deixarem: nome comum fica inteiro, só palavra sem fim quebra. */
+  .tabela .digitado {
+    display: block;
+    min-width: min(14ch, 100%);
+  }
+  @media (min-width: 721px) and (max-width: 1199px) {
+    .tabela .digitado {
+      min-width: 0;
+      max-width: 16ch;
+      overflow-wrap: break-word;
+    }
   }
   /* Na soma, o valor acompanha a última linha do nome. */
   .conta--soma > div,
@@ -827,6 +852,16 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+/*
+ * Com centenas de fichas, o navegador só desenha as que estão perto da tela. Medido em celular
+ * fraco: abrir a janela do Mover cai de 600 para menos de 300 ms. A sombra passa da borda da ficha.
+ */
+.ficha-do-funil {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+  overflow-clip-margin: 12px;
 }
 
 /* A proposta impressa é só o documento. */

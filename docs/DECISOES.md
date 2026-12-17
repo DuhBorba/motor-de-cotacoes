@@ -93,7 +93,8 @@ pública, vai para o navegador, e a página não consegue ler o cookie da sessã
 
 **A página pública tem limites próprios.** São 10 contatos e 10 cotações por hora para cada visitante, e
 300 de cada por dia no total. Das 500 consultas diárias da FIPE, o site usa no máximo 300, e o resto fica para a
-equipe.
+equipe. A lista de veículos e a cotação contam no mesmo teto. O contador guarda o endereço de rede de quem
+visitou, e a linha vencida há mais de dois dias se apaga sozinha.
 
 **Os números do painel saem de uma função do banco.** Ela soma tudo lá e devolve só o resultado, confere
 que quem pede é administrador e aceita no máximo um ano. Com 40 mil negociações no computador de
@@ -102,7 +103,8 @@ desenvolvimento, o mês leva cerca de 0,1 segundo, e o ano, 0,6.
 **Nenhuma tela carrega a base inteira.** O Histórico vem em páginas de 20, e o funil, em 40 fichas por
 coluna, com busca e "Ver mais". Filtro, ordem e contagem são do banco. Com 40 mil negociações, cada consulta
 do funil levou de 3 a 14 milésimos de segundo no computador de desenvolvimento. As listas de Configuração
-não têm páginas, porque são curtas.
+não têm páginas, porque são curtas. O navegador só desenha as fichas perto da tela: num celular simulado, com o
+processador 4 vezes mais lento, abrir a janela do Mover caiu de 0,6 para 0,2 segundo.
 
 **A animação só chega depois do primeiro movimento.** GSAP e Lenis são baixados quando a pessoa rola,
 toca ou mexe o mouse, e nada se move antes disso. Um veículo entrando na pista durante a abertura

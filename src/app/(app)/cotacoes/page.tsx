@@ -101,7 +101,7 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
             <thead>
               <tr>
                 <th>Número</th><th>Cliente e veículo</th>
-                {pessoa.papel === "admin" && <th>Quem atende</th>}
+                {pessoa.papel === "admin" && <th className="max-xl:hidden">Quem atende</th>}
                 <th>Gerada em</th><th className="numero">Mensalidade</th><th>Situação</th>
                 <th><span className="sr-only">Abrir</span></th>
               </tr>
@@ -113,10 +113,14 @@ export default async function Pagina({ searchParams }: PageProps<"/cotacoes">) {
                     <Link href={`/cotacoes/${c.id}`} className="elo numeros font-bold">{numeroCotacao(c.numero)}</Link>
                   </td>
                   <td className="inteira max-sm:order-first">
-                    <span className="font-medium">{c.negociacoes.cliente_nome}</span>
-                    <span className="block text-[13px] text-fraco">{c.negociacoes.marca} {c.negociacoes.modelo}</span>
+                    <span className="digitado font-medium">{c.negociacoes.cliente_nome}</span>
+                    <span className="digitado text-[13px] text-fraco">{c.negociacoes.marca} {c.negociacoes.modelo}</span>
+                    {pessoa.papel === "admin" && c.perfis && (
+                      // No tablet não sobra largura para mais uma coluna.
+                      <span className="xl:hidden max-[720px]:hidden"><span className="digitado text-[13px] text-texto">Com {c.perfis.nome}</span></span>
+                    )}
                   </td>
-                  {pessoa.papel === "admin" && <td data-rotulo="Quem atende">{c.perfis?.nome}</td>}
+                  {pessoa.papel === "admin" && <td data-rotulo="Quem atende" className="min-[721px]:max-xl:hidden"><span className="digitado">{c.perfis?.nome}</span></td>}
                   <td data-rotulo="Gerada em"><Quando instante={c.criada_em} /></td>
                   <td data-rotulo="Mensalidade" className="numero">
                     {c.status !== "ok" ? "Sem plano" : valor(c) !== null ? <Dinheiro centavos={valor(c)!} className="font-bold" /> : <span className="text-texto max-xl:whitespace-normal">Plano a escolher</span>}

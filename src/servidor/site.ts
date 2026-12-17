@@ -4,7 +4,9 @@ import { unstable_cache } from "next/cache";
 import { NOME_DA_MARCA } from "@/componentes/marca";
 import { linkWhatsApp } from "@/lib/formatos";
 import { bancoDoServico } from "./banco";
+import { FipeIndisponivel, type ConsultaNaFipe } from "./fipe";
 import { enderecoDoApp } from "./proposta";
+import { dentroDoLimite } from "./sessao";
 
 export type PlanoDaVitrine = {
   id: string; nome: string; descricao: string; tipo: string;
@@ -21,6 +23,27 @@ export const vitrine = unstable_cache(
   ["vitrine-do-site"],
   { revalidate: 300 },
 );
+
+const UM_DIA = 86_400;
+
+/**
+ * Toda busca na FIPE que nasce na página pública passa por aqui, seja da lista, seja da cotação.
+ * A FIPE aceita 500 buscas por dia para todo mundo: o site faz no máximo 300 novas, e as outras
+ * 200 ficam para a equipe. Só a que deu certo fica guardada e deixa de contar.
+ */
+export async function buscaDoSite<T>(
+  { tipo, marca = "", modelo = "", ano = "" }: ConsultaNaFipe, buscar: () => Promise<T>,
+): Promise<T> {
+  const chave = `fipe-busca:${tipo}/${marca}/${modelo}/${ano}`;
+  const { data: repetida } = await bancoDoServico()
+    .from("limites_de_uso").select("chave").eq("chave", chave)
+    .gt("janela_inicio", new Date(Date.now() - UM_DIA * 1000).toISOString()).maybeSingle();
+  if (repetida) return buscar();
+  if (!(await dentroDoLimite("fipe-site-no-dia", 300, UM_DIA))) throw new FipeIndisponivel();
+  const achado = await buscar();
+  await dentroDoLimite(chave, 1, UM_DIA);
+  return achado;
+}
 
 export const CodigoDoLink = /^[0-9a-f]{8}$/;
 

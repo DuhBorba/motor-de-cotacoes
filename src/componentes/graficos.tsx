@@ -162,7 +162,7 @@ export function Fita({ nome, valor, parte, dica, destaque }: {
 }) {
   return (
     <li className="py-2">
-      <span className="conta py-0!"><span className="fio">{nome}</span><span className="numeros flex-none font-bold">{valor}</span></span>
+      <span className="conta py-0!"><span className="fio digitado">{nome}</span><span className="numeros flex-none font-bold">{valor}</span></span>
       <span className={`fita ${destaque ? "fita--faixa" : ""}`} aria-hidden><i style={{ width: `${Math.max(0, Math.min(1, parte)) * 100}%` }} /></span>
       {dica && <span className="block text-[13px] text-fraco">{dica}</span>}
     </li>
